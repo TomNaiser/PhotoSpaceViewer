@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bilderatlas</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Zoombare Bilderkarte"></div>
+  <div id="folder-layer" aria-label="Ordnergruppen"></div>
+  <div id="empty"><span class="eyebrow">DEIN VISUELLES ARCHIV</span><h1>Ein neuer Blick<br>auf deine Bilder.</h1><p>Fotoordner hinzufügen und kartieren.<br>Ähnliche Motive finden ihren Platz nebeneinander.</p></div>
+  <div id="top"><span class="brand">bilder<span>atlas</span></span><span id="stats">Lokaler Bildraum</span></div>
+  <div id="mode">Übersicht</div>
+  <div id="controls"><button id="out" title="Verkleinern">−</button><button id="home" title="Gesamte Karte (Pos1)">⌂</button><button id="in" title="Vergrößern">+</button><button id="timeline-toggle" title="Zeitraum nach Aufnahmezeitpunkt" aria-label="Zeitraum auswählen" aria-expanded="false">◷</button><button id="fullscreen" title="Vollbild (F11)" aria-label="Vollbild (F11)" aria-pressed="false">⛶</button></div>
+  <section id="timeline" aria-label="Filter nach Aufnahmezeitpunkt" hidden>
+    <div class="timeline-heading"><strong title="Aufnahmezeit aus den Bildmetadaten · gespeicherte Kamerazeit, ohne Zeitzonenumrechnung">AUFNAHMEZEITPUNKT</strong><label><input id="timeline-enabled" type="checkbox"> Filter aktiv</label><button id="timeline-close" title="Zeitraum schließen" aria-label="Zeitraum schließen">×</button></div>
+    <div class="timeline-fields"><label>Von <input id="timeline-start" type="datetime-local" step="1"></label><label>Bis einschließlich <input id="timeline-end" type="datetime-local" step="1"></label></div>
+    <div class="timeline-sliders"><div id="timeline-track"></div><input id="timeline-from-range" type="range" min="0" max="1" step="1" value="0" aria-label="Startzeitpunkt"><input id="timeline-to-range" type="range" min="0" max="1" step="1" value="1" aria-label="Endzeitpunkt"></div>
+    <div class="timeline-options"><button id="timeline-reset">Gesamter Zeitraum</button><button data-timeline-days="30" title="30 Tage vor dem jüngsten Aufnahmezeitpunkt">Letzte 30 Tage</button><button data-timeline-days="365" title="365 Tage vor dem jüngsten Aufnahmezeitpunkt">Letzte 365 Tage</button><label><input id="timeline-unknown" type="checkbox"> Ohne Aufnahmezeitpunkt einbeziehen</label></div>
+    <div class="timeline-footer"><span id="timeline-status" role="status"></span><button id="timeline-cancel" hidden>Abbrechen</button><button id="timeline-read">Aufnahmezeiten einlesen</button></div>
+  </section>
+  <div id="hint">Ziehen/Pfeile: verschieben · Umschalt: schneller · Mausrad/±: größer/kleiner · Pos1: Übersicht · Klick: Original · Rechtsklick: Bildpfad</div>
+  <div id="notice"></div>
+  <div id="folder-path"></div>
+  <script src="vendor/openseadragon.min.js"></script>
+  <script src="vendor/qwebchannel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

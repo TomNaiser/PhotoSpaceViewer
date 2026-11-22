@@ -1,0 +1,8 @@
+* text=auto
+
+# Preserve third-party distribution files and license notices byte for byte.
+atlas/web/vendor/** -text
+
+*.heic binary
+*.png binary
+*.cmd text eol=crlf

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bilderatlas"
+version = "0.1.0"
+authors = [{name = "Thomas Naiser"}]
+license = "MIT AND BSD-2-Clause AND BSD-3-Clause AND LGPL-3.0-only"
+license-files = ["LICENSE", "NOTICE.md"]
+description = "Lokaler, inkrementeller KI-Bildatlas mit Deep Zoom für Windows"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2.2,<3", "Pillow>=11,<14", "PySide6>=6.8,<7",
+  "scipy>=1.14,<2", "scikit-learn>=1.6,<2", "umap-learn>=0.6,<0.7",
+  "timm==1.0.31", "torch==2.10.0", "torchvision==0.25.0",
+  "filelock>=3.16,<5",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+bilderatlas = "atlas.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["atlas*"]
+
+[tool.setuptools.package-data]
+atlas = ["web/*", "web/vendor/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
