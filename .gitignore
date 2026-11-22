@@ -6,3 +6,8 @@ __pycache__/
 build/
 dist/
 /References/Prototype/
+
+# Generated dependencies belong in build outputs, never in the source tree.
+/atlas/web/vendor/*.js
+/atlas/web/vendor/*.css
+/atlas/web/vendor/THIRD_PARTY_BUILD.json

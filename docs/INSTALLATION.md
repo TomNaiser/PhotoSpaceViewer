@@ -1,0 +1,121 @@
+# Installation und Paketbau
+
+Bilderatlas wird als Python-Paket installiert. Python 3.11 x64 unter Windows ist
+die geprüfte Umgebung; macOS/Linux sind noch nicht abgenommen. Ein eigenständiger
+EXE-Bau oder Installer ist nicht Teil dieses Verfahrens.
+
+## Aus dem heruntergeladenen Repository installieren
+
+Im Hauptverzeichnis des Repositorys:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\bilderatlas.exe gui
+```
+
+`bilderatlas.exe` ist ein von pip erzeugter Startbefehl und benötigt weiterhin
+die Python-Umgebung. Er ist keine eigenständig weitergebbare Programmdatei.
+pip installiert die Python-Abhängigkeiten. OpenSeadragon und Leaflet werden beim
+Bauen des Bilderatlas-Pakets automatisch aus der npm-Registry bezogen; Node.js
+oder npm müssen dafür nicht installiert sein. Versionen, HTTPS-Adressen und
+SHA-256-Prüfsummen stehen in `build-support/web-dependencies.json`. Nur die
+benötigten Dateien und Original-Lizenzen gelangen ins fertige Wheel. Qt
+WebChannel kommt zur Laufzeit aus dem separat installierten PySide6/Qt-Paket.
+Der laufende Bildbetrachter lädt keine Bibliotheken aus dem Internet.
+
+## Direkt aus GitHub installieren
+
+Nach der Veröffentlichung, mit installiertem Python und Git. Die Adresse ist
+ein **Platzhalter**, solange noch kein GitHub-Repository existiert:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install "git+https://github.com/DEINNAME/Bilderatlas.git"
+.\.venv\Scripts\bilderatlas.exe gui
+```
+
+Für feste Veröffentlichungen einen vorhandenen Versions-Tag oder vollständigen
+Commit anhängen (`.git@VERSION`). Es wurde kein Remote angelegt und nichts
+hochgeladen. Ältere lokale Commits enthalten weiterhin die damals mitgeführten
+Browserdateien; die Historie wird durch diese Umstellung nicht umgeschrieben.
+
+## CPU oder NVIDIA-Grafikkarte
+
+Die automatische Gerätewahl verwendet verfügbares CUDA, sonst den Prozessor.
+Für eine bewusst gewählte CPU-Paketvariante zuerst PyTorch installieren:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install .
+```
+
+Für den bisher geprüften CUDA-13.0-Stand alternativ die Quelle
+`https://download.pytorch.org/whl/cu130` verwenden; ein kompatibler NVIDIA-Treiber
+bleibt Voraussetzung. Den bisherigen vollständigen Entwicklungs-/Teststand
+installiert `pip install -r requirements-lock-cu130.txt`. Diese Datei enthält
+auch Testwerkzeuge und ist Windows-/CUDA-spezifisch.
+
+## HEIC nachträglich vom Drittanbieter installieren
+
+Der Anwender entscheidet selbst über den separaten Bezug. In derselben
+Python-Umgebung wie Bilderatlas:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pillow-heif
+```
+
+Danach die Anwendung neu starten und das Projekt aktualisieren. Der vorhandene
+Reader wird erkannt; ein Neubau von Bilderatlas ist nicht erforderlich. Eine
+bereits installierte kompatible `pi_heif`-Erweiterung wird ebenfalls erkannt.
+Bilderatlas liefert keinen Decoder mit und bietet weder Pflichtabhängigkeit
+noch Decoderdownload oder -installer. Es gelten die
+[Anbieterhinweise](https://pypi.org/project/pillow-heif/) und die Bedingungen des
+konkreten Pakets samt nativen Codecs. Für diese Paketumstellung wird kein neuer
+Decoder installiert.
+
+## Quellarchiv und Wheel bauen
+
+```powershell
+python -m pip install "build==1.4.0"
+python scripts/build_package.py
+```
+
+Ergebnis unter `dist/`: Quellarchiv (`.tar.gz`) und installierbares Wheel
+(`.whl`). Der isolierte PEP-517-Bau erstellt das Wheel aus dem Quellarchiv und
+prüft damit, dass alle benötigten Bauregeln auch ohne Arbeitsordner vorliegen.
+Das Wheel enthält vorbereitete Browserbibliotheken, Sprachdateien und
+Lizenztexte, aber keine Python-/Qt-/CUDA-Binärbibliotheken, Modellgewichte oder
+HEIC-Decoder. Die Python-Abhängigkeiten bezieht pip bei der Installation separat.
+
+```powershell
+python -m pip install dist/bilderatlas-0.1.0-py3-none-any.whl
+```
+
+Im Quellstand liegen nur Bauregeln, Quellenhinweise und Lizenztexte der
+Browserbibliotheken, keine kopierten JavaScript-/CSS-Programmdateien.
+
+## Entwicklung und vorbereiteter Offline-Bau
+
+```powershell
+python -m pip install -e ".[test]"
+```
+
+Die bearbeitbare Installation bereitet die Browserdateien ebenfalls vor, unter
+`.atlas-work/web-assets`. Wer die Quellen direkt ohne Installation ausführt:
+
+```powershell
+python scripts/prepare_web_assets.py
+```
+
+Die Anbieterarchive liegen unter `.atlas-work/provider-downloads`, alternativ im
+Verzeichnis aus `BILDERATLAS_BUILD_CACHE`. Prüfsummen werden bei jedem Bau
+kontrolliert. Falsche Prüfsummen und unzulässige Umleitungen brechen den Bau ab.
+`BILDERATLAS_BUILD_OFFLINE=1` verbietet neue Browserbibliotheksdownloads; fehlende
+oder beschädigte Cachedateien führen dann zu einer Fehlermeldung. Für einen
+vollständig netzfreien Bau müssen auch die pip-Bauwerkzeuge und übrigen
+Python-Pakete bereits verfügbar sein.
+
+Nach Einrichtung und ausdrücklicher Modellbereitstellung arbeitet die
+Bildverarbeitung offline. Die optionale Straßenkarte kann Internet benötigen.
+Fotos und Projektpfade werden beim Paketbau nicht verwendet.

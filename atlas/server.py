@@ -13,6 +13,7 @@ from .catalog import Catalog, validate_view
 from .tiles import TileRenderer, manifest
 from .timeline import DateFilter,date_summary
 from .i18n import javascript as translation_script
+from .web_assets import read_asset
 
 WEB = Path(__file__).parent / "web"
 ASSETS = {"": ("index.html", "text/html; charset=utf-8"),
@@ -59,7 +60,7 @@ class MapServer:
                         self.respond(200, translation_script(), 'text/javascript; charset=utf-8')
                     elif route in ASSETS:
                         path, mime = ASSETS[route]
-                        self.respond(200, (WEB / path).read_bytes(), mime)
+                        self.respond(200, read_asset(path), mime)
                     elif route == "manifest":
                         params=parse_qs(parsed.query)
                         view = validate_view(params.get("view",["similarity"])[0])

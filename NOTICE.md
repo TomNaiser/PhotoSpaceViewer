@@ -7,9 +7,10 @@ Die MIT-Lizenz gilt nicht als Neulizenzierung von Fremdsoftware, Modellgewichten
 Kartendaten oder dem Referenzmaterial unter `References/`. Deren eigene Rechte
 und Bedingungen bleiben bestehen. Insbesondere:
 
-- OpenSeadragon: BSD-3-Clause.
-- Leaflet: BSD-2-Clause.
-- Qt WebChannel JavaScript: verwendete Lizenzoption LGPL-3.0-only.
+- OpenSeadragon: BSD-3-Clause; beim Paketbau bezogen und im Wheel enthalten.
+- Leaflet: BSD-2-Clause; beim Paketbau bezogen und im Wheel enthalten.
+- Qt WebChannel JavaScript: aus dem separat installierten Qt-Paket geladen,
+  verwendete Lizenzoption LGPL-3.0-only; keine eigene Quellkopie im Paket.
 - Qt/PySide6: verwendete LGPL-Optionen mit zusätzlichen Fremdkomponenten.
 - Ein HEIC-Decoder wird nicht mitgeliefert, gebaut oder heruntergeladen.
   Vom Nutzer separat installierte Erweiterungen behalten ihre eigenen Lizenzen.

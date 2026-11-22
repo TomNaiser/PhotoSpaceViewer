@@ -1,0 +1,14 @@
+include build_support.py
+include build-support/web-dependencies.json
+include scripts/prepare_web_assets.py
+include scripts/build_package.py
+include scripts/verify_package.py
+include docs/INSTALLATION.md
+recursive-include tests/fixtures *
+exclude atlas/web/vendor/*.js
+exclude atlas/web/vendor/*.css
+exclude atlas/web/vendor/THIRD_PARTY_BUILD.json
+prune .atlas-work
+prune References
+prune build
+prune dist

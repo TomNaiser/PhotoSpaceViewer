@@ -149,20 +149,19 @@ Ein vollständiger Import von 100.000 echten Originaldateien und die subjektive 
 
 ## Installation auf einem weiteren Windows-Rechner
 
-Python 3.11 x64, aktueller NVIDIA-Treiber für den CUDA-Pfad und genügend SSD-Speicher verwenden. Auf diesem Rechner sind Pakete und Modell bereits eingerichtet. Die Befehle im Repository-Hauptverzeichnis ausführen. Die Standardinstallation enthält keinen HEIC-Decoder.
+Python 3.11 x64 und genügend SSD-Speicher verwenden. Die Befehle im heruntergeladenen Repository-Hauptverzeichnis ausführen. Die Standardinstallation enthält keinen HEIC-Decoder. Python-Abhängigkeiten werden durch pip installiert; Browserbibliotheken werden mit festen Versionen und Prüfsummen automatisch beim Paketbau bezogen. Danach benötigt die Bildansicht keine Online-Bibliotheken. [GitHub-Installation, GPU-Auswahl und Paketbau](docs/INSTALLATION.md).
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-lock-cu130.txt
-.\.venv\Scripts\python.exe -m pip install --no-deps -e .
-.\.venv\Scripts\python.exe -m atlas gui
+.\.venv\Scripts\python.exe -m pip install .
+.\.venv\Scripts\bilderatlas.exe gui
 ```
 
 Für eine CPU-Installation statt der CUDA-Lockdatei zuerst die CPU-Pakete, dann das Projekt installieren:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m pip install .
 ```
 
 ## Kommandozeile und Tests
@@ -173,6 +172,7 @@ Unter **Hilfe → HEIC-Unterstützung …** steht ein Link zur
 [Anbieterseite von pillow-heif](https://pypi.org/project/pillow-heif/).
 Beschaffung und Installation erfolgen durch den Nutzer nach dessen Anleitung
 in derselben Python-Umgebung wie Bilderatlas. Danach die Anwendung neu starten.
+Beispiel: `.\.venv\Scripts\python.exe -m pip install pillow-heif`.
 Auch eine bereits installierte kompatible `pi_heif`-Erweiterung wird erkannt.
 Bilderatlas bietet weder Decoderdateien noch einen eigenen Decoder-Download an.
 

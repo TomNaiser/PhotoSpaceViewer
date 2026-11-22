@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse,urlunparse
 from .map_tiles import MapTileCache
+from .web_assets import read_asset
 
 WEB=Path(__file__).parent/'web'
 
@@ -123,7 +124,7 @@ class LocationServer:
                 elif route=='i18n.js':
                     data=translation_script();mime='text/javascript; charset=utf-8'
                 elif route in assets:
-                    name,mime=assets[route];data=(WEB/name).read_bytes()
+                    name,mime=assets[route];data=read_asset(name)
                 else:
                     self.send_error(404);return
                 self.send_response(200)
