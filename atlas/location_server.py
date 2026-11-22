@@ -1,4 +1,6 @@
 """Isolated local map UI. Configuration contains coordinates, never photo paths."""
+from .i18n import tr
+from .i18n import javascript as translation_script
 import json
 import math
 import os
@@ -16,10 +18,10 @@ WEB=Path(__file__).parent/'web'
 
 def coordinates(value):
     if not isinstance(value,(tuple,list)) or len(value)!=2:
-        raise ValueError('Keine gültigen GPS-Koordinaten vorhanden.')
+        raise ValueError(tr('Keine gültigen GPS-Koordinaten vorhanden.'))
     lat,lon=map(float,value)
     if not math.isfinite(lat) or not math.isfinite(lon) or not -90<=lat<=90 or not -180<=lon<=180:
-        raise ValueError('GPS-Koordinaten außerhalb des gültigen Bereichs.')
+        raise ValueError(tr('GPS-Koordinaten außerhalb des gültigen Bereichs.'))
     return lat,lon
 
 
@@ -32,18 +34,18 @@ class TileProvider:
 
     def __post_init__(self):
         for marker in ('{z}','{x}','{y}'):
-            if self.url.count(marker)!=1:raise ValueError('Die Kartenadresse benötigt {z}, {x} und {y}.')
+            if self.url.count(marker)!=1:raise ValueError(tr('Die Kartenadresse benötigt {z}, {x} und {y}.'))
         if set(re.findall(r'\{[^{}]+\}',self.url))!={'{z}','{x}','{y}'}:
-            raise ValueError('Die Kartenadresse unterstützt nur die Platzhalter {z}, {x} und {y}.')
+            raise ValueError(tr('Die Kartenadresse unterstützt nur die Platzhalter {z}, {x} und {y}.'))
         if any(ch.isspace() or ch in '<>"\'' for ch in self.url) or len(self.url)>2048:
-            raise ValueError('Ungültige Kartenadresse.')
+            raise ValueError(tr('Ungültige Kartenadresse.'))
         parsed=urlparse(self.url)
         if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
-            raise ValueError('Der Kartenanbieter muss eine HTTPS-Adresse ohne Benutzerkennwort verwenden.')
+            raise ValueError(tr('Der Kartenanbieter muss eine HTTPS-Adresse ohne Benutzerkennwort verwenden.'))
         legal=urlparse(self.license_url)
         if legal.scheme!='https' or not legal.hostname or legal.username or legal.password:
-            raise ValueError('Eine gültige HTTPS-Quellenangabe ist erforderlich.')
-        if not self.attribution.strip():raise ValueError('Der Quellenhinweis darf nicht leer sein.')
+            raise ValueError(tr('Eine gültige HTTPS-Quellenangabe ist erforderlich.'))
+        if not self.attribution.strip():raise ValueError(tr('Der Quellenhinweis darf nicht leer sein.'))
 
     @classmethod
     def configured(cls):
@@ -52,8 +54,8 @@ class TileProvider:
         attribution=os.environ.get('BILDERATLAS_MAP_ATTRIBUTION','')
         license_url=os.environ.get('BILDERATLAS_MAP_LICENSE_URL','')
         if not attribution or not license_url:
-            raise ValueError('Für eigene Kartenanbieter Quellenhinweis und Lizenzadresse konfigurieren.')
-        return cls(url,os.environ.get('BILDERATLAS_MAP_NAME','Eigener Kartenanbieter'),attribution,license_url)
+            raise ValueError(tr('Für eigene Kartenanbieter Quellenhinweis und Lizenzadresse konfigurieren.'))
+        return cls(url,os.environ.get('BILDERATLAS_MAP_NAME',tr('Eigener Kartenanbieter')),attribution,license_url)
 
     @property
     def origin(self):
@@ -99,9 +101,9 @@ class LocationServer:
                 if route.startswith('tile/'):
                     try:
                         parts=route.split('/')
-                        if len(parts)!=4 or not parts[-1].endswith('.png'):raise ValueError('Kachel')
+                        if len(parts)!=4 or not parts[-1].endswith('.png'):raise ValueError(tr('Kachel'))
                         z,x,y=map(int,(parts[1],parts[2],parts[3][:-4]))
-                        if not owner.provider.allows(owner.provider.url.format(z=z,x=x,y=y)):raise ValueError('Kachel')
+                        if not owner.provider.allows(owner.provider.url.format(z=z,x=x,y=y)):raise ValueError(tr('Kachel'))
                         if not owner.slots.acquire(timeout=1):
                             self.send_error(503);return
                         try:tile=owner.cache.get(owner.provider,z,x,y,f'http://127.0.0.1:{owner.port}/')
@@ -115,8 +117,11 @@ class LocationServer:
                 elif route=='config':
                     data=json.dumps(dict(latitude=owner.point[0],longitude=owner.point[1],
                         tile_url='tile/{z}/{x}/{y}.png',provider=owner.provider.name,
-                        attribution=owner.provider.attribution,license_url=owner.provider.license_url)).encode()
+                        attribution=tr(owner.provider.attribution) if owner.provider==TileProvider() else owner.provider.attribution,
+                        license_url=owner.provider.license_url)).encode()
                     mime='application/json; charset=utf-8'
+                elif route=='i18n.js':
+                    data=translation_script();mime='text/javascript; charset=utf-8'
                 elif route in assets:
                     name,mime=assets[route];data=(WEB/name).read_bytes()
                 else:

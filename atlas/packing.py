@@ -1,4 +1,5 @@
 """Continuous positions with guaranteed collision checks and bounded storage."""
+from .i18n import tr
 import math
 from collections import defaultdict
 
@@ -80,7 +81,7 @@ class Placement:
     def place(self,target,cancel=lambda:False):
         cx,cy=map(float,target)
         if not math.isfinite(cx) or not math.isfinite(cy):
-            raise ValueError("Nicht endliche Projektionskoordinaten")
+            raise ValueError(tr('Nicht endliche Projektionskoordinaten'))
         x,y=cx-SIDE/2,cy-SIDE/2
         if self._free(x,y):
             self.reserve(x,y)

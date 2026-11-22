@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr
 
 import io
 import math
@@ -103,12 +104,12 @@ class TileRenderer:
                     self.infos[view] = manifest(catalog,view)
                 info = self.infos[view]
                 if info["revision"] != revision:
-                    raise ValueError("Kartenrevision hat sich geändert.")
+                    raise ValueError(tr('Kartenrevision hat sich geändert.'))
                 if not 0 <= level <= info["maxLevel"] or tx < 0 or ty < 0:
-                    raise ValueError("Ungültige Kachelkoordinaten")
+                    raise ValueError(tr('Ungültige Kachelkoordinaten'))
                 factor = 2 ** (info["maxLevel"] - level)
                 if tx * TILE >= math.ceil(info["width"] / factor) or ty * TILE >= math.ceil(info["height"] / factor):
-                    raise ValueError("Kachel außerhalb der Karte")
+                    raise ValueError(tr('Kachel außerhalb der Karte'))
                 if target.is_file():
                     os.utime(target, None)
                     return target.read_bytes()

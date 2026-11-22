@@ -19,6 +19,11 @@ Angeforderte Kacheln werden unter `%LOCALAPPDATA%\Bilderatlas\map-cache\tiles.sq
 
 ## Speicherung
 
+Die gewählte Programmsprache wird benutzerbezogen unter
+`%LOCALAPPDATA%/Bilderatlas/settings.json` gespeichert. Die Datei enthält die
+Spracheinstellung und gehört nicht zum Bildkatalog. Die Übersetzungen sind
+lokale Anwendungsdateien; es gibt keinen Online-Übersetzungsdienst.
+
 Das gewählte Projekt enthält `atlas.sqlite`, `thumbs/`, `reference-*.npz`, `tiles/` und eine lokale Importsperre. SQLite enthält vollständige Dateipfade und Merkmalsvektoren; die Dateien sind bewusst lokale Projektartefakte und werden von der Anwendung nicht hochgeladen. Originale werden ausschließlich gelesen. Der Browser verwendet ein eigenes flüchtiges Qt-Profil.
 
 Die öffentlichen KI-Gewichte liegen getrennt und projektübergreifend unter `%LOCALAPPDATA%\Bilderatlas\models`, optional am mit `BILDERATLAS_MODEL_CACHE` festgelegten lokalen Pfad. Dieser Modellcache enthält keine Fotos oder Foto-Embeddings. Bereits vorhandene Gewichte älterer Projekte unter `models/` werden einmalig lokal kopiert und bleiben im alten Projekt erhalten. Projektwechsel und spätere App-Starts benötigen keinen erneuten Download derselben Revision. Nur die Initialisierung in RAM/GPU ist nach einem App-Neustart erneut nötig.

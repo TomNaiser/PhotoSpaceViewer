@@ -1,5 +1,6 @@
 """One local, versioned weight cache shared by every Bilderatlas project."""
 from __future__ import annotations
+from .i18n import tr
 
 import os
 import tempfile
@@ -47,9 +48,9 @@ def adopt_checkpoint(source, progress=lambda message: None, cancel=lambda: False
     if destination.is_file():
         return str(destination)
     if cancel():
-        raise ModelLoadCancelled("Modellbereitstellung abgebrochen.")
+        raise ModelLoadCancelled(tr('Modellbereitstellung abgebrochen.'))
     destination.parent.mkdir(parents=True, exist_ok=True)
-    progress("Vorhandenes KI-Modell einmalig in den gemeinsamen lokalen Cache übernehmen …")
+    progress(tr('Vorhandenes KI-Modell einmalig in den gemeinsamen lokalen Cache übernehmen …'))
     with FileLock(str(destination.parent / "migration.lock"), timeout=30):
         if destination.is_file():
             return str(destination)
@@ -60,21 +61,21 @@ def adopt_checkpoint(source, progress=lambda message: None, cancel=lambda: False
             with source.open("rb") as incoming, tempfile.NamedTemporaryFile(
                     dir=destination.parent, suffix=".tmp", delete=False) as outgoing:
                 temporary = Path(outgoing.name)
-                metrics(PhaseProgress("model_migration", "Vorhandenes KI-Modell lokal übernehmen", 0, total, "Byte"))
+                metrics(PhaseProgress("model_migration", tr('Vorhandenes KI-Modell lokal übernehmen'), 0, total, "Byte"))
                 for chunk in iter(lambda: incoming.read(4 * 1024**2), b""):
                     if cancel():
-                        raise ModelLoadCancelled("Modellbereitstellung abgebrochen.")
+                        raise ModelLoadCancelled(tr('Modellbereitstellung abgebrochen.'))
                     outgoing.write(chunk)
                     done += len(chunk)
                 after = source.stat()
                 if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or done != total:
-                    raise RuntimeError("Lokale Modellgewichte wurden während der Übernahme geändert.")
+                    raise RuntimeError(tr('Lokale Modellgewichte wurden während der Übernahme geändert.'))
             if cancel():
-                raise ModelLoadCancelled("Modellbereitstellung abgebrochen.")
+                raise ModelLoadCancelled(tr('Modellbereitstellung abgebrochen.'))
             temporary.replace(destination)
-            metrics(PhaseProgress("model_migration", "KI-Modell projektübergreifend verfügbar", done, total, "Byte"))
+            metrics(PhaseProgress("model_migration", tr('KI-Modell projektübergreifend verfügbar'), done, total, "Byte"))
         finally:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
-    progress("Vorhandenes KI-Modell projektübergreifend verfügbar. Kein Download nötig.")
+    progress(tr('Vorhandenes KI-Modell projektübergreifend verfügbar. Kein Download nötig.'))
     return str(destination)

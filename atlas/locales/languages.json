@@ -1,0 +1,4 @@
+{
+  "de": {"name": "Deutsch", "locale": "de-DE", "decimal": ",", "group": ".", "date": "%d.%m.%Y %H:%M:%S", "east": "O"},
+  "en": {"name": "English", "locale": "en-GB", "decimal": ".", "group": ",", "date": "%Y-%m-%d %H:%M:%S", "east": "E"}
+}

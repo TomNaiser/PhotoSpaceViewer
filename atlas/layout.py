@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr
 
 import hashlib
 import math
@@ -75,7 +76,7 @@ class _EpochProgress:
         match = re.fullmatch(r"\s*(\d+)/(\d+)\s*", text)
         if match:
             done, total = map(int, match.groups())
-            self.metrics(PhaseProgress("optimization", "3/4 · Bildnachbarschaften anordnen", done, total, "Schritte"))
+            self.metrics(PhaseProgress("optimization", tr('3/4 · Bildnachbarschaften anordnen'), done, total, "Schritte"))
         return len(text)
 
     def flush(self):
@@ -84,14 +85,14 @@ class _EpochProgress:
 
 def _reference(features, metrics=lambda update: None, cancel=lambda: False, settings=None):
     settings=normalize(settings)
-    metrics(PhaseProgress("reduction", "3/4 · Bildmerkmale für die Karte vorbereiten", unit=""))
+    metrics(PhaseProgress("reduction", tr('3/4 · Bildmerkmale für die Karte vorbereiten'), unit=""))
     reduced, mean, components = _reduce(features)
     if len(features) < 4 or np.max(np.std(reduced, axis=0), initial=0) < 1e-7:
         coords = np.column_stack((np.arange(len(features)), np.zeros(len(features)))).astype(np.float32)
     else:
         from umap import UMAP
 
-        metrics(PhaseProgress("neighbors", "3/4 · Ähnliche Bilder suchen", unit=""))
+        metrics(PhaseProgress("neighbors", tr('3/4 · Ähnliche Bilder suchen'), unit=""))
         stream = _EpochProgress(metrics, cancel)
         options={**UMAP_OPTIONS,"min_dist":settings["min_dist"],"spread":settings["spread"]}
         coords = UMAP(n_neighbors=min(settings["neighbors"], len(features) - 1), **options,
@@ -146,7 +147,7 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
     reference_path = catalog.project / reference_name if reference_name else None
     new_reference=rebuild or reference_path is None or not reference_path.is_file()
     if new_reference:
-        progress("Referenzkarte berechnen …")
+        progress(tr('Referenzkarte berechnen …'))
         # Stable uniform subsample, with a bounded maximum fit size.
         rng = np.random.default_rng(SEED)
         indices = np.sort(rng.choice(len(rows), min(LANDMARKS, len(rows)), replace=False))
@@ -186,7 +187,7 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
     updates = []
     raw_updates=[]
     cursors = {}
-    metrics(PhaseProgress("placement", "3/4 · Bilder auf der Karte platzieren", 0, len(pending)))
+    metrics(PhaseProgress("placement", tr('3/4 · Bilder auf der Karte platzieren'), 0, len(pending)))
     for start in range(0, len(pending), 2048):
         if cancel():
             return 0
@@ -197,8 +198,8 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
             targets = np.stack([anchors[row[0]] for row in batch])
         else:
             if interpolate is None:
-                progress("Suchindex für neue Bilder aufbauen …")
-                metrics(PhaseProgress("index", "3/4 · Zuordnung neuer Bilder vorbereiten", unit=""))
+                progress(tr('Suchindex für neue Bilder aufbauen …'))
+                metrics(PhaseProgress("index", tr('3/4 · Zuordnung neuer Bilder vorbereiten'), unit=""))
                 interpolate = _interpolator(payload["features"], payload["coords"])
             targets = interpolate(reduced)
         for row, target in zip(batch, targets):
@@ -207,13 +208,13 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
             cell = _free_cell(target, occupied, cursors)
             occupied.add(cell)
             updates.append((cell[0] * CELL, cell[1] * CELL, row[0]))
-        progress(f"Kartenplätze: {min(start + 2048, len(pending)):,} / {len(pending):,}")
-        metrics(PhaseProgress("placement", "3/4 · Bilder auf der Karte platzieren",
+        progress(tr('Kartenplätze: {p0:,} / {p1:,}', p0=(min(start + 2048, len(pending))), p1=(len(pending))))
+        metrics(PhaseProgress("placement", tr('3/4 · Bilder auf der Karte platzieren'),
                               min(start + 2048, len(pending)), len(pending)))
     if cancel():
         return 0
     try:
-        metrics(PhaseProgress("saving", "4/4 · Kartenpositionen speichern", unit=""))
+        metrics(PhaseProgress("saving", tr('4/4 · Kartenpositionen speichern'), unit=""))
         if rebuild:
             catalog.db.execute("UPDATE images SET x=NULL,y=NULL")
         if new_reference:
@@ -245,13 +246,13 @@ def ensure_projection_points(catalog,cancel=lambda:False,progress=lambda message
         return 0
     name=catalog.meta("reference")
     if not name or not (catalog.project/name).is_file():
-        raise ValueError("Projektionsreferenz fehlt. Zuerst die Ähnlichkeitskarte neu anordnen.")
+        raise ValueError(tr('Projektionsreferenz fehlt. Zuerst die Ähnlichkeitskarte neu anordnen.'))
     with np.load(catalog.project/name,allow_pickle=False) as data:
         payload={key:data[key] for key in data.files}
     anchors=dict(zip(map(int,payload["ids"]),payload["coords"]))
     interpolate=None
     updates=[]
-    progress("Freie UMAP-Koordinaten aus der gespeicherten Referenz übernehmen …")
+    progress(tr('Freie UMAP-Koordinaten aus der gespeicherten Referenz übernehmen …'))
     for start in range(0,len(rows),2048):
         if cancel():
             return 0
@@ -260,14 +261,14 @@ def ensure_projection_points(catalog,cancel=lambda:False,progress=lambda message
             targets=np.stack([anchors[r[0]] for r in batch])
         else:
             if interpolate is None:
-                metrics(PhaseProgress("index","Gespeicherte Nachbarschaften vorbereiten",unit=""))
+                metrics(PhaseProgress("index",tr('Gespeicherte Nachbarschaften vorbereiten'),unit=""))
                 interpolate=_interpolator(payload["features"],payload["coords"])
             features=np.stack([np.frombuffer(r[1],dtype=np.float32) for r in batch])
             targets=interpolate((features-payload["mean"])@payload["components"].T)
         for row,target in zip(batch,targets):
             target=anchors.get(row[0],target)
             updates.append((row[0],float(target[0]),float(target[1])))
-        metrics(PhaseProgress("projection","UMAP-Koordinaten übernehmen",min(start+2048,len(rows)),len(rows)))
+        metrics(PhaseProgress("projection",tr('UMAP-Koordinaten übernehmen'),min(start+2048,len(rows)),len(rows)))
     if cancel():
         return 0
     catalog.db.executemany("INSERT OR REPLACE INTO projection_points VALUES (?,?,?)",updates)

@@ -1,4 +1,6 @@
 from __future__ import annotations
+from .i18n import tr
+from .i18n import initialize
 
 import argparse
 import json
@@ -9,21 +11,22 @@ from pathlib import Path
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Bilderatlas · lokaler KI-Bildraum")
+    initialize()
+    parser = argparse.ArgumentParser(description=tr('Bilderatlas · lokaler KI-Bildraum'))
     sub = parser.add_subparsers(dest="command")
-    gui = sub.add_parser("gui", help="Windows-Oberfläche öffnen")
+    gui = sub.add_parser("gui", help=tr('Windows-Oberfläche öffnen'))
     gui.add_argument("--project", type=Path)
-    setup = sub.add_parser("setup-model", help="KI-Modell einmalig für alle Projekte bereitstellen")
-    setup.add_argument("--project", type=Path, help="Optional: vorhandene Projektgewichte übernehmen")
+    setup = sub.add_parser("setup-model", help=tr('KI-Modell einmalig für alle Projekte bereitstellen'))
+    setup.add_argument("--project", type=Path, help=tr('Optional: vorhandene Projektgewichte übernehmen'))
     setup.add_argument("--device", choices=["auto", "cpu"], default="auto")
-    index = sub.add_parser("index", help="Fotoordner importieren oder aktualisieren")
+    index = sub.add_parser("index", help=tr('Fotoordner importieren oder aktualisieren'))
     index.add_argument("--project", type=Path, required=True)
     index.add_argument("--source", action="append", type=Path, default=[])
-    index.add_argument("--color", action="store_true", help="Farbdemo, ohne KI-Semantik")
+    index.add_argument("--color", action="store_true", help=tr('Farbdemo, ohne KI-Semantik'))
     index.add_argument("--device", choices=["auto", "cpu"], default="auto")
-    index.add_argument("--rebuild", action="store_true", help="alle Positionen neu anordnen")
+    index.add_argument("--rebuild", action="store_true", help=tr('alle Positionen neu anordnen'))
     index.add_argument("--batch", type=int, default=32)
-    demo = sub.add_parser("demo", help="Synthetische Bilder und eine Farbdemokarte erzeugen")
+    demo = sub.add_parser("demo", help=tr('Synthetische Bilder und eine Farbdemokarte erzeugen'))
     demo.add_argument("--directory", type=Path, default=Path(".atlas-work/demo"))
     demo.add_argument("--count", type=int, default=180)
     demo.add_argument("--view", action="store_true")
@@ -43,12 +46,12 @@ def main(argv=None):
                     pass
             encoder = SiglipEncoder(args.project / "models" if args.project else None, download=True, device=args.device,
                 progress=lambda s: print(s, flush=True), cancel=stop.is_set)
-            print(f"Modell bereit: {encoder.key} · {encoder.device}", flush=True)
+            print(tr('Modell bereit: {p0} · {p1}', p0=(encoder.key), p1=(encoder.device)), flush=True)
             return 0
         if args.command == "demo":
             from .demo import generate
             if not 1 <= args.count <= 100_000:
-                raise ValueError("Demogröße muss zwischen 1 und 100.000 liegen.")
+                raise ValueError(tr('Demogröße muss zwischen 1 und 100.000 liegen.'))
             source = args.directory / "images"
             project = args.directory / "project"
             separated(source, project)

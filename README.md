@@ -24,6 +24,12 @@ Beim **Rechtsklick auf ein Bild** zeigt das Menü das **Aufnahmedatum mit Uhrzei
 
 ## Drei Ansichten desselben Projekts
 
+**Programmsprache:** Im Menü **Sprache / Language** zwischen **Deutsch** und
+**English** wählen. Die Einstellung wird für den Benutzer gespeichert und beim
+nächsten Programmstart übernommen. Projekte und gespeicherte Karten bleiben
+unverändert. Alle Übersetzungen liegen lokal; weitere Sprachen lassen sich über
+Sprachdateien ergänzen. [Anleitung und Aufwand](docs/I18N.md).
+
 Die obere Leiste ist nach Aufgaben gegliedert:
 
 - **Kartenansicht:** „Bildraster“, „Ähnlichkeitskarte“ und „Ordnerstruktur“ verwenden dieselben Bilder und Quellordner.

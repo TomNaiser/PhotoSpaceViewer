@@ -1,4 +1,5 @@
 """Read-only, on-demand capture/GPS/EXIF information from local originals."""
+from .i18n import tr, number, LANGUAGES, language
 import math
 from dataclasses import dataclass,field
 from datetime import datetime
@@ -58,11 +59,11 @@ def _text(value):
             data=value[8:]
             value=data.decode('utf-16' if data[:2] in (b'\xff\xfe',b'\xfe\xff') else 'utf-16-le',errors='replace')
         else:
-            return f'[Binärdaten: {len(value):,} Byte]'
+            return tr('[Binärdaten: {p0:,} Byte]', p0=(len(value)))
     if isinstance(value,(tuple,list)):
         value=', '.join(_text(v) for v in value[:32])+(' …' if len(value)>32 else '')
     elif isinstance(value,dict):
-        value=f'[{len(value)} Untereinträge]'
+        value=tr('[{p0} Untereinträge]', p0=(len(value)))
     result=str(value).replace('\x00','').strip()
     return result[:2048]+(' …' if len(result)>2048 else '')
 
@@ -71,12 +72,12 @@ def _coordinate(values,reference,positive,negative,limit):
     if isinstance(reference,bytes): reference=reference.decode('ascii')
     reference=str(reference).strip('\0 ').upper()
     if reference not in (positive,negative) or len(values)!=3:
-        raise ValueError('Ungültige GPS-Koordinate')
+        raise ValueError(tr('Ungültige GPS-Koordinate'))
     d,m,s=map(float,values)
     if not all(math.isfinite(v) for v in (d,m,s)) or d<0 or not 0<=m<60 or not 0<=s<60:
-        raise ValueError('Ungültige GPS-Koordinate')
+        raise ValueError(tr('Ungültige GPS-Koordinate'))
     result=d+m/60+s/3600
-    if result>limit: raise ValueError('GPS-Koordinate außerhalb des gültigen Bereichs')
+    if result>limit: raise ValueError(tr('GPS-Koordinate außerhalb des gültigen Bereichs'))
     return -result if reference==negative else result
 
 
@@ -92,17 +93,16 @@ def gps_coordinates(gps):
 def gps_location(gps):
     area=gps.get(28)
     area=_text(area) if area else None
-    if area and area.startswith('[Binärdaten:'): area=None
+    if area and area.startswith(tr('[Binärdaten:')): area=None
     coordinates=gps_coordinates(gps)
     if coordinates is None:return area
     lat,lon=coordinates
-    number=lambda v:f'{abs(v):.6f}'.replace('.',',')
-    coords=f"{number(lat)}° {'S' if lat<0 else 'N'} · {number(lon)}° {'W' if lon<0 else 'O'}"
+    coords=f"{number(abs(lat), '.6f')}° {'S' if lat<0 else 'N'} · {number(abs(lon), '.6f')}° {'W' if lon<0 else LANGUAGES[language()]['east']}"
     return f'{area} ({coords})' if area else coords
 
 
 def display_capture(value):
-    return datetime.fromisoformat(value).strftime('%d.%m.%Y %H:%M:%S') if value else 'nicht vorhanden'
+    return datetime.fromisoformat(value).strftime(LANGUAGES[language()]['date']) if value else tr('nicht vorhanden')
 
 
 def read_metadata(path,size=None,mtime=None):
@@ -113,18 +113,18 @@ def read_metadata(path,size=None,mtime=None):
             if size is not None and mtime is not None:
                 stat=path.stat()
                 if (stat.st_size,stat.st_mtime_ns)!=(size,mtime):
-                    raise ValueError('Die Datei wurde verändert. Bitte zuerst den Bestand aktualisieren.')
+                    raise ValueError(tr('Die Datei wurde verändert. Bitte zuerst den Bestand aktualisieren.'))
         check()
         require_reader(path)
         with Image.open(path) as image:
-            info.rows.extend([('Bild','Datei',str(path),''),('Bild','Dateiformat',image.format or '', ''),
-                ('Bild','Gespeicherte Bildgröße',f'{image.width} × {image.height} Bildpunkte','')])
+            info.rows.extend([(tr('Bild'),tr('Datei'),str(path),''),(tr('Bild'),tr('Dateiformat'),image.format or '', ''),
+                (tr('Bild'),tr('Gespeicherte Bildgröße'),tr('{p0} × {p1} Bildpunkte', p0=(image.width), p1=(image.height)),'')])
             exif=image.getexif()
-            groups=[('Bildangaben',dict(exif),ExifTags.TAGS,LABELS)]
+            groups=[(tr('Bildangaben'),dict(exif),ExifTags.TAGS,LABELS)]
             nested={}
-            for name,tag,names,labels in [('Aufnahme',0x8769,ExifTags.TAGS,LABELS),
-                    ('Aufnahmeort',0x8825,ExifTags.GPSTAGS,GPS_LABELS),
-                    ('Weitere Angaben',0xA005,ExifTags.TAGS,LABELS)]:
+            for name,tag,names,labels in [(tr('Aufnahme'),0x8769,ExifTags.TAGS,LABELS),
+                    (tr('Aufnahmeort'),0x8825,ExifTags.GPSTAGS,GPS_LABELS),
+                    (tr('Weitere Angaben'),0xA005,ExifTags.TAGS,LABELS)]:
                 try:
                     values=exif.get_ifd(tag)
                 except (OSError,ValueError,KeyError,TypeError,SyntaxError) as exc:
@@ -137,17 +137,17 @@ def read_metadata(path,size=None,mtime=None):
                     if isinstance(date,bytes):date=date.decode('ascii')
                     info.captured=datetime.strptime(str(date).strip(' \0'),'%Y:%m:%d %H:%M:%S').isoformat(timespec='seconds')
                 except (ValueError,UnicodeError):
-                    info.warnings.append('Der Aufnahmezeitpunkt ist nicht lesbar.')
+                    info.warnings.append(tr('Der Aufnahmezeitpunkt ist nicht lesbar.'))
             info.location=gps_location(nested[0x8825])
             info.coordinates=gps_coordinates(nested[0x8825])
             for group,values,names,labels in groups:
                 for tag,value in sorted(values.items(),key=lambda item:str(item[0])):
                     if tag in (0x8769,0x8825,0xA005):continue
                     if len(info.rows)>=512:break
-                    code=f'{names.get(tag,"Unbekannt")} (0x{tag:04X})' if isinstance(tag,int) else str(tag)
+                    code=tr('{p0} (0x{p1:04X})', p0=(names.get(tag,tr('Unbekannt'))), p1=(tag)) if isinstance(tag,int) else str(tag)
                     if tag in range(40091,40096) and isinstance(value,bytes):
                         value=value.decode('utf-16-le',errors='replace')
-                    info.rows.append((group,labels.get(tag,f'EXIF-Feld 0x{tag:04X}'),_text(value),code))
+                    info.rows.append((group,tr(labels[tag]) if tag in labels else tr('EXIF-Feld 0x{p0:04X}', p0=tag),_text(value),code))
         check()
     except (OSError,ValueError,KeyError,TypeError,SyntaxError,Image.DecompressionBombError) as exc:
         info.captured=None;info.location=None;info.coordinates=None;info.rows=[];info.error=str(exc)

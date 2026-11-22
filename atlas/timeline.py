@@ -1,4 +1,5 @@
 """Capture-time metadata and validated, geometry-independent time filters."""
+from .i18n import tr
 import hashlib
 import json
 from dataclasses import dataclass
@@ -17,10 +18,10 @@ def iso_time(value):
     if value in (None, ''):
         return None
     if not isinstance(value, str) or len(value)>19:
-        raise ValueError('Ungültiger Aufnahmezeitpunkt')
+        raise ValueError(tr('Ungültiger Aufnahmezeitpunkt'))
     parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is not None or 'T' not in value:
-        raise ValueError('Aufnahmezeitpunkt ohne Zeitzonenumrechnung angeben')
+        raise ValueError(tr('Aufnahmezeitpunkt ohne Zeitzonenumrechnung angeben'))
     return parsed.isoformat(timespec='seconds')
 
 
@@ -35,13 +36,13 @@ class DateFilter:
     def from_values(cls, values=None):
         values = {} if values is None else values
         if not isinstance(values,dict):
-            raise ValueError('Ungültiger Zeitfilter')
+            raise ValueError(tr('Ungültiger Zeitfilter'))
         start,end = iso_time(values.get('start')),iso_time(values.get('end'))
         if start and end and start>end:
-            raise ValueError('Startzeitpunkt liegt nach dem Endzeitpunkt')
+            raise ValueError(tr('Startzeitpunkt liegt nach dem Endzeitpunkt'))
         for key in ('include_unknown','enabled'):
             if key in values and not isinstance(values[key],bool):
-                raise ValueError('Ungültiger Zeitfilter')
+                raise ValueError(tr('Ungültiger Zeitfilter'))
         return cls(start,end,values.get('include_unknown',False),values.get('enabled',False))
 
     @classmethod
@@ -107,14 +108,14 @@ def prepare_dates(project,cancel=lambda:False,progress=lambda message:None,metri
             ORDER BY i.id''',(DATE_VERSION,)).fetchall()
         rows, skipped_heic = readable_rows(rows)
         if skipped_heic:
-            progress(f'{skipped_heic:,} HEIC-Dateien zurückgestellt. {MISSING_MESSAGE}')
+            progress(tr('{p0:,} HEIC-Dateien zurückgestellt. {p1}', p0=(skipped_heic), p1=tr(MISSING_MESSAGE)))
         updates=[];done=0;failures=0
         def save():
             if updates:
                 c.db.executemany('INSERT OR REPLACE INTO image_dates VALUES (?,?,?,?,?,?,?)',updates)
                 c.set_meta('dates_revision',c.meta('dates_revision',0)+1)
                 c.db.commit();updates.clear()
-        metrics(PhaseProgress('dates','Aufnahmezeitpunkte aus EXIF einlesen',0,len(rows)))
+        metrics(PhaseProgress('dates',tr('Aufnahmezeitpunkte aus EXIF einlesen'),0,len(rows)))
         for row in rows:
             if cancel():
                 break
@@ -123,19 +124,19 @@ def prepare_dates(project,cancel=lambda:False,progress=lambda message:None,metri
                 path=Path(row['path'])
                 stat=path.stat()
                 if (stat.st_size,stat.st_mtime_ns)!=(row['size'],row['mtime']):
-                    raise ValueError('Datei verändert; zuerst Bestand aktualisieren')
+                    raise ValueError(tr('Datei verändert; zuerst Bestand aktualisieren'))
                 value=capture_time(path)
                 stat=path.stat()
                 if (stat.st_size,stat.st_mtime_ns)!=(row['size'],row['mtime']):
-                    raise ValueError('Datei während des Einlesens verändert')
+                    raise ValueError(tr('Datei während des Einlesens verändert'))
             except (OSError,ValueError,KeyError,UnicodeError,SyntaxError,TypeError,Image.DecompressionBombError) as exc:
                 value=None;error=str(exc);failures+=1
             updates.append((row['id'],row['size'],row['mtime'],value,DATE_VERSION,error,'EXIF:DateTimeOriginal' if value else None))
             done+=1
             if done%128==0:
-                save();metrics(PhaseProgress('dates','Aufnahmezeitpunkte aus EXIF einlesen',done,len(rows)))
+                save();metrics(PhaseProgress('dates',tr('Aufnahmezeitpunkte aus EXIF einlesen'),done,len(rows)))
         save()
-        metrics(PhaseProgress('dates','Aufnahmezeitpunkte eingelesen',done,len(rows)))
-        progress(f'{done:,} Aufnahme-Metadaten geprüft · {failures:,} Lesefehler')
-        return dict(cancelled=cancel(),message='Aufnahmezeitpunkte gespeichert' if not cancel() else 'Einlesen abgebrochen; gespeicherte Zeitpunkte bleiben erhalten',
+        metrics(PhaseProgress('dates',tr('Aufnahmezeitpunkte eingelesen'),done,len(rows)))
+        progress(tr('{p0:,} Aufnahme-Metadaten geprüft · {p1:,} Lesefehler', p0=(done), p1=(failures)))
+        return dict(cancelled=cancel(),message=tr('Aufnahmezeitpunkte gespeichert') if not cancel() else tr('Einlesen abgebrochen; gespeicherte Zeitpunkte bleiben erhalten'),
                     dates=date_summary(c),skipped_heic=skipped_heic)

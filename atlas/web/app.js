@@ -1,4 +1,8 @@
 "use strict";
+const {tr, locale} = window.AtlasI18n;
+OpenSeadragon.setString('Tooltips.ZoomIn', tr('Vergrößern'));
+OpenSeadragon.setString('Tooltips.ZoomOut', tr('Verkleinern'));
+OpenSeadragon.setString('Tooltips.Home', tr('Gesamte Karte (Pos1)'));
 let viewer = null;
 let info = null;
 let bridge = null;
@@ -24,7 +28,7 @@ if (window.qt && window.QWebChannel) {
     bridge.isFullscreen(setAtlasFullscreen);
     bridge.timelineProgress.connect((done,total)=>{
       timelineBusy=true;
-      byId("timeline-status").textContent=`Aufnahmezeiten einlesen: ${done.toLocaleString("de-DE")} / ${total.toLocaleString("de-DE")}`;
+      byId("timeline-status").textContent=tr('Aufnahmezeiten einlesen: {done} / {total}',{done:done.toLocaleString(locale),total:total.toLocaleString(locale)});
       byId("timeline-read").disabled=true;
       byId("timeline-cancel").hidden=false;
       byId("timeline-cancel").disabled=false;
@@ -38,7 +42,7 @@ if (window.qt && window.QWebChannel) {
 function setAtlasFullscreen(enabled) {
   document.body.dataset.fullscreen=String(enabled);
   const button=byId("fullscreen");
-  button.title=enabled ? "Vollbild verlassen (Esc / F11)" : "Vollbild (F11)";
+  button.title=enabled ? tr("Vollbild verlassen (Esc / F11)") : tr("Vollbild (F11)");
   button.setAttribute("aria-label",button.title);
   button.setAttribute("aria-pressed",String(enabled));
   button.textContent=enabled ? "×" : "⛶";
@@ -86,7 +90,7 @@ function updateTimelineFields() {
 async function loadTimeline() {
   try {
     const response=await fetch(new URL("timeline",base));
-    if(!response.ok) throw new Error("Aufnahmezeiten konnten nicht geladen werden.");
+    if(!response.ok) throw new Error(tr("Aufnahmezeiten konnten nicht geladen werden."));
     timelineData=await response.json();
     if(!timelineInitialized) {
       timelineFilter=timelineData.filter;
@@ -97,9 +101,9 @@ async function loadTimeline() {
     if(!timelineBusy) {
       const d=timelineData;
       byId("timeline-status").dataset.error="false";
-      byId("timeline-status").textContent=`${d.dated.toLocaleString("de-DE")} mit Aufnahmezeit · ${d.unknown.toLocaleString("de-DE")} ohne`+
-        (d.pending ? ` · ${d.pending.toLocaleString("de-DE")} noch einzulesen` : "")+
-        (d.errors ? ` · ${d.errors.toLocaleString("de-DE")} Lesefehler` : "");
+      byId("timeline-status").textContent=tr('{dated} mit Aufnahmezeit · {unknown} ohne',{dated:d.dated.toLocaleString(locale),unknown:d.unknown.toLocaleString(locale)})+
+        (d.pending ? tr(' · {count} noch einzulesen',{count:d.pending.toLocaleString(locale)}) : "")+
+        (d.errors ? tr(' · {count} Lesefehler',{count:d.errors.toLocaleString(locale)}) : "");
       byId("timeline-read").disabled=!bridge;
     }
   } catch(error) {
@@ -111,7 +115,7 @@ async function loadTimeline() {
 function showTimeline(visible) {
   byId("timeline").hidden=!visible;
   byId("timeline-toggle").setAttribute("aria-expanded",String(visible));
-  byId("timeline-toggle").title=visible ? "Zeitraum schließen" : "Zeitraum nach Aufnahmezeitpunkt";
+  byId("timeline-toggle").title=visible ? tr("Zeitraum schließen") : tr("Zeitraum nach Aufnahmezeitpunkt");
   bridge?.setTimelineVisibility(visible);
 }
 async function toggleAtlasTimeline() {
@@ -133,7 +137,7 @@ byId("timeline-cancel").onclick=()=>{byId("timeline-cancel").disabled=true;bridg
 function commitTimeline() {
   const start=byId("timeline-start").value||null,end=byId("timeline-end").value||null;
   if(start&&end&&timeNumber(start)>timeNumber(end)) {
-    byId("timeline-status").textContent="Der Startzeitpunkt liegt nach dem Endzeitpunkt.";
+    byId("timeline-status").textContent=tr("Der Startzeitpunkt liegt nach dem Endzeitpunkt.");
     byId("timeline-status").dataset.error="true";return;
   }
   timelineFilter={enabled:byId("timeline-enabled").checked,start,end,include_unknown:byId("timeline-unknown").checked};
@@ -180,7 +184,7 @@ async function reloadAtlas(view=currentView) {
     const filter={...timelineFilter};
     const endpoint=withTimeline(new URL("manifest",base),filter); endpoint.searchParams.set("view",view);
     const response = await fetch(endpoint);
-    if (!response.ok) throw new Error("Projekt kann nicht geladen werden.");
+    if (!response.ok) throw new Error(tr("Projekt kann nicht geladen werden."));
     const data = await response.json();
     if(requestGeneration!==generation) return;
     info = data;
@@ -189,14 +193,17 @@ async function reloadAtlas(view=currentView) {
     if(foldersAbort) foldersAbort.abort();
     byId("folder-layer").replaceChildren();
     byId("folder-path").textContent="";
-    byId("stats").textContent = `${info.mapped.toLocaleString("de-DE")}${filter.enabled ? " / "+info.mappedTotal.toLocaleString("de-DE") : ""} Bilder · ${info.roots.length} Quelle${info.roots.length===1?"":"n"}`;
+    const imageCount=info.mapped.toLocaleString(locale)+(filter.enabled ? ' / '+info.mappedTotal.toLocaleString(locale) : '');
+    const imageText=info.mapped===1&&!filter.enabled ? tr('{count} Bild',{count:imageCount}) : tr('{count} Bilder',{count:imageCount});
+    const sourceText=info.roots.length===1 ? tr('{count} Quelle',{count:info.roots.length.toLocaleString(locale)}) : tr('{count} Quellen',{count:info.roots.length.toLocaleString(locale)});
+    byId("stats").textContent = `${imageText} · ${sourceText}`;
     byId("empty").hidden = info.mapped > 0;
-    byId("notice").textContent = view === "folders" ? (info.stale ? "Ordnerkarte aktualisieren, um Änderungen zu übernehmen." : "") :
-      [info.model?.startsWith("demo:") ? "FARBDEMO · Gruppierung nach Farbe, ohne semantisches KI-Modell" : "",
-       info.pending ? `${info.pending.toLocaleString("de-DE")} neue/geänderte Bilder: Für die Ähnlichkeitskarte »Kartieren / Aktualisieren« ausführen.` : ""].filter(Boolean).join(" · ");
-    byId("empty").querySelector("p").textContent=view === "folders" ? "Fotoordner hinzufügen und mit »Ordner aktualisieren« einlesen. Für diese Ansicht ist kein KI-Modell erforderlich." : "Fotoordner hinzufügen und kartieren. Ähnliche Motive finden ihren Platz nebeneinander.";
-    byId("empty").querySelector("h1").innerHTML=filter.enabled ? "Keine Bilder<br>im Zeitraum." : "Ein neuer Blick<br>auf deine Bilder.";
-    if(filter.enabled) byId("empty").querySelector("p").textContent="Zeitraum erweitern, Bilder ohne Aufnahmezeitpunkt einbeziehen oder Filter deaktivieren.";
+    byId("notice").textContent = view === "folders" ? (info.stale ? tr("Ordnerkarte aktualisieren, um Änderungen zu übernehmen.") : "") :
+      [info.model?.startsWith("demo:") ? tr("FARBDEMO · Gruppierung nach Farbe, ohne semantisches KI-Modell") : "",
+       info.pending ? tr('{count} neue/geänderte Bilder: Für die Ähnlichkeitskarte »Kartieren / Aktualisieren« ausführen.',{count:info.pending.toLocaleString(locale)}) : ""].filter(Boolean).join(" · ");
+    byId("empty").querySelector("p").textContent=view === "folders" ? tr("Fotoordner hinzufügen und mit »Ordner aktualisieren« einlesen. Für diese Ansicht ist kein KI-Modell erforderlich.") : tr("Fotoordner hinzufügen und kartieren. Ähnliche Motive finden ihren Platz nebeneinander.");
+    byId("empty").querySelector("h1").innerHTML=filter.enabled ? tr("Keine Bilder<br>im Zeitraum.") : tr("Ein neuer Blick<br>auf deine Bilder.");
+    if(filter.enabled) byId("empty").querySelector("p").textContent=tr("Zeitraum erweitern, Bilder ohne Aufnahmezeitpunkt einbeziehen oder Filter deaktivieren.");
     if (viewer) viewer.destroy();
     viewer = null;
     if (!info.mapped) return;
@@ -244,7 +251,7 @@ async function reloadAtlas(view=currentView) {
       updateMode();loadFolders();
     });
     viewer.addHandler("tile-load-failed", () => {
-      byId("notice").textContent = "Einige Kacheln konnten nicht geladen werden. Karte aktualisieren oder Quelle prüfen.";
+      byId("notice").textContent = tr("Einige Kacheln konnten nicht geladen werden. Karte aktualisieren oder Quelle prüfen.");
     });
   } catch (error) {
     byId("notice").textContent = error.message;
@@ -254,9 +261,9 @@ async function reloadAtlas(view=currentView) {
 function updateMode() {
   if (!viewer || !viewer.world.getItemCount()) return;
   const pixelsPerWorld = viewer.viewport.viewportToImageZoom(viewer.viewport.getZoom()) * info.nativeScale;
-  byId("mode").textContent = info.view === "folders" ? "Ordnerstruktur · Flächen nach Bildanzahl" :
-    info.view === "free" ? (pixelsPerWorld * 256 < 6 ? "Ähnlichkeitskarte · Bildfarben-Übersicht" : "Ähnlichkeitskarte") : pixelsPerWorld * 256 < 6 ? "Bildraster · Bildfarben-Übersicht" :
-    pixelsPerWorld <= 1 ? "Bildraster · Vorschaubilder" : "Bildraster · Originalauflösung";
+  byId("mode").textContent = info.view === "folders" ? tr("Ordnerstruktur · Flächen nach Bildanzahl") :
+    info.view === "free" ? (pixelsPerWorld * 256 < 6 ? tr("Ähnlichkeitskarte · Bildfarben-Übersicht") : tr("Ähnlichkeitskarte")) : pixelsPerWorld * 256 < 6 ? tr("Bildraster · Bildfarben-Übersicht") :
+    pixelsPerWorld <= 1 ? tr("Bildraster · Vorschaubilder") : tr("Bildraster · Originalauflösung");
 }
 
 async function identify(position, action) {
@@ -273,7 +280,7 @@ async function identify(position, action) {
     const hit = await response.json();
     if (hit && bridge) bridge.imageAction(hit.id,action);
     else if (hit) byId("notice").textContent = hit.path;
-  } catch (_) { byId("notice").textContent = "Bild konnte nicht ausgewählt werden."; }
+  } catch (_) { byId("notice").textContent = tr("Bild konnte nicht ausgewählt werden."); }
 }
 
 async function loadFolders() {
@@ -299,7 +306,7 @@ async function loadFolders() {
       const element=document.createElement("div");
       element.className="folder-region";element.style.borderColor=region.color;
       const label=document.createElement("button");label.className="folder-label";
-      label.textContent=info.dateFilter?.enabled ? region.label : `${region.label} · ${region.count.toLocaleString("de-DE")}`;
+      label.textContent=info.dateFilter?.enabled ? region.label : `${region.label} · ${region.count.toLocaleString(locale)}`;
       label.title=region.path;
       label.onclick=()=>{
         const rect=viewer.viewport.imageToViewportRectangle((region.x-info.offsetX)*info.nativeScale,
@@ -332,7 +339,7 @@ function positionFolderLabels() {
     if(wx>=region.x && wx<=region.x+region.width && wy>=region.y && wy<=region.y+region.height &&
        (!breadcrumb || region.depth>breadcrumb.depth)) breadcrumb=region;
   });
-  byId("folder-path").textContent=breadcrumb ? breadcrumb.path : "Ordnerübersicht";
+  byId("folder-path").textContent=breadcrumb ? breadcrumb.path : tr("Ordnerübersicht");
 }
 byId("in").onclick = () => viewer && viewer.viewport.zoomBy(1.6);
 byId("out").onclick = () => viewer && viewer.viewport.zoomBy(1/1.6);

@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr, number
 
 import os
 import time
@@ -13,7 +14,7 @@ MODEL_KEY = f"{MODEL_ID}@{MODEL_REVISION}:rgb-exif-bg101720:decode512:timm-trans
 
 def _check_cancel(cancel):
     if cancel():
-        raise ModelLoadCancelled("Modellbereitstellung abgebrochen.")
+        raise ModelLoadCancelled(tr('Modellbereitstellung abgebrochen.'))
 
 
 def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: None, cancel=lambda: False,
@@ -22,8 +23,8 @@ def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: 
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     _check_cancel(cancel)
-    metrics(PhaseProgress("model_cache", "Lokale Modellgewichte prüfen", unit=""))
-    progress("Lokale Modellgewichte prüfen …")
+    metrics(PhaseProgress("model_cache", tr('Lokale Modellgewichte prüfen'), unit=""))
+    progress(tr('Lokale Modellgewichte prüfen …'))
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import LocalEntryNotFoundError
 
@@ -40,10 +41,10 @@ def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: 
         _check_cancel(cancel)
         if candidate != shared:
             return adopt_checkpoint(checkpoint, progress, cancel, metrics)
-        progress("Modellgewichte lokal gefunden. Kein Download nötig.")
+        progress(tr('Modellgewichte lokal gefunden. Kein Download nötig.'))
         return checkpoint
     if not download:
-        raise RuntimeError("KI-Modell fehlt lokal. Zuerst »KI-Modell bereitstellen« ausführen (einmaliger Download für alle Projekte).")
+        raise RuntimeError(tr('KI-Modell fehlt lokal. Zuerst »KI-Modell bereitstellen« ausführen (einmaliger Download für alle Projekte).'))
     options = dict(revision=MODEL_REVISION, cache_dir=str(shared))
 
     from tqdm import tqdm
@@ -64,17 +65,17 @@ def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: 
             if not force and now - self._reported < 0.25:
                 return
             self._reported = now
-            metrics(PhaseProgress("download", "KI-Modell herunterladen", int(self.n),
+            metrics(PhaseProgress("download", tr('KI-Modell herunterladen'), int(self.n),
                                   int(self.total) if self.total else None, "Byte"))
-            done = f"{self.n / 1024**2:.1f}".replace(".", ",")
+            done = number(self.n / 1024**2, '.1f')
             speed = (self.n - self._initial_bytes) / max(now - self._started, .01) / 1024**2
-            rate = f"{speed:.1f}".replace(".", ",")
+            rate = number(speed, '.1f')
             if self.total:
-                total = f"{self.total / 1024**2:.1f}".replace(".", ",")
+                total = number(self.total / 1024**2, '.1f')
                 percent = min(100, int(self.n * 100 / self.total))
-                progress(f"KI-Modell herunterladen: {done} / {total} MiB ({percent} %) · {rate} MiB/s")
+                progress(tr('KI-Modell herunterladen: {p0} / {p1} MiB ({p2} %) · {p3} MiB/s', p0=(done), p1=(total), p2=(percent), p3=(rate)))
             else:
-                progress(f"KI-Modell herunterladen: {done} MiB · {rate} MiB/s")
+                progress(tr('KI-Modell herunterladen: {p0} MiB · {p1} MiB/s', p0=(done), p1=(rate)))
 
         def update(self, n=1):
             _check_cancel(cancel)
@@ -85,12 +86,12 @@ def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: 
             return True
 
     _check_cancel(cancel)
-    metrics(PhaseProgress("connection", "Download-Verbindung aufbauen", unit=""))
-    progress("Modell-Download verbinden … Abbrechen ist möglich.")
+    metrics(PhaseProgress("connection", tr('Download-Verbindung aufbauen'), unit=""))
+    progress(tr('Modell-Download verbinden … Abbrechen ist möglich.'))
     checkpoint = hf_hub_download(MODEL_ID, "model.safetensors", local_files_only=False,
                                 tqdm_class=DownloadProgress, **options)
     _check_cancel(cancel)
-    progress("Modell-Download abgeschlossen.")
+    progress(tr('Modell-Download abgeschlossen.'))
     return checkpoint
 
 
@@ -116,8 +117,8 @@ class SiglipEncoder:
     def __init__(self, cache_dir=None, download=False, device="auto", progress=lambda message: None,
                  cancel=lambda: False, metrics=lambda update: None):
         checkpoint = resolve_checkpoint(cache_dir, download, progress, cancel, metrics)
-        metrics(PhaseProgress("model_libraries", "KI-Bibliotheken initialisieren", unit=""))
-        progress("KI-Bibliotheken initialisieren …")
+        metrics(PhaseProgress("model_libraries", tr('KI-Bibliotheken initialisieren'), unit=""))
+        progress(tr('KI-Bibliotheken initialisieren …'))
         import torch
         import timm
 
@@ -128,21 +129,21 @@ class SiglipEncoder:
         if self.device == "auto":
             self.device = "cpu"
         self.dtype = torch.float16 if self.device == "cuda" else torch.float32
-        progress("Lokales KI-Modell aufbauen …")
-        metrics(PhaseProgress("model_build", "Lokales KI-Modell aufbauen", unit=""))
+        progress(tr('Lokales KI-Modell aufbauen …'))
+        metrics(PhaseProgress("model_build", tr('Lokales KI-Modell aufbauen'), unit=""))
         self.model = timm.create_model("vit_base_patch16_siglip_224.v2_webli", pretrained=False, num_classes=0)
         _check_cancel(cancel)
-        progress("Modellgewichte vom Datenträger laden …")
-        metrics(PhaseProgress("model_weights", "Modellgewichte vom Datenträger laden", unit=""))
+        progress(tr('Modellgewichte vom Datenträger laden …'))
+        metrics(PhaseProgress("model_weights", tr('Modellgewichte vom Datenträger laden'), unit=""))
         timm.models.load_checkpoint(self.model, checkpoint, use_ema=False, strict=True)
         self.processor = timm.data.create_transform(**timm.data.resolve_model_data_config(self.model), is_training=False)
         _check_cancel(cancel)
-        progress("Modell auf GPU übertragen …" if self.device == "cuda" else "CPU-Modell vorbereiten …")
-        metrics(PhaseProgress("model_device", "Modell auf GPU übertragen" if self.device == "cuda" else "CPU-Modell vorbereiten", unit=""))
+        progress(tr('Modell auf GPU übertragen …') if self.device == "cuda" else tr('CPU-Modell vorbereiten …'))
+        metrics(PhaseProgress("model_device", tr('Modell auf GPU übertragen') if self.device == "cuda" else tr('CPU-Modell vorbereiten'), unit=""))
         self.model.to(device=self.device, dtype=self.dtype).eval()
         _check_cancel(cancel)
-        progress(f"Modell bereit · {self.device}")
-        metrics(PhaseProgress("model_ready", f"Modell bereit · {self.device}", 1, 1, ""))
+        progress(tr('Modell bereit · {p0}', p0=(self.device)))
+        metrics(PhaseProgress("model_ready", tr('Modell bereit · {p0}', p0=(self.device)), 1, 1, ""))
 
     def encode(self, images):
         torch = self.torch
@@ -155,6 +156,6 @@ class SiglipEncoder:
         except torch.cuda.OutOfMemoryError:
             torch.cuda.empty_cache()
             if len(images) <= 1:
-                raise RuntimeError("GPU-Speicher belegt. Andere GPU-Anwendungen schließen oder CPU wählen.")
+                raise RuntimeError(tr('GPU-Speicher belegt. Andere GPU-Anwendungen schließen oder CPU wählen.'))
             middle = len(images) // 2
             return np.concatenate((self.encode(images[:middle]), self.encode(images[middle:])))

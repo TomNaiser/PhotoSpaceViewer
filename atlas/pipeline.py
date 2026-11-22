@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr
 
 import os
 import stat
@@ -26,7 +27,7 @@ def _prepare(row, project):
         digest = fingerprint(path)
         info = path.stat()
         if (info.st_size, info.st_mtime_ns) != (row["size"], row["mtime"]):
-            raise ValueError("Datei während des Imports verändert; erneut aktualisieren.")
+            raise ValueError(tr('Datei während des Imports verändert; erneut aktualisieren.'))
         name = f"thumbs/{digest}.jpg"
         target = project / name
         if not target.exists():
@@ -45,13 +46,13 @@ def reparse(path: Path):
 
 
 def scan(catalog, cancel=lambda: False, progress=lambda message: None, metrics=lambda update: None):
-    metrics(PhaseProgress("scan", "1/4 · Fotoordner durchsuchen"))
+    metrics(PhaseProgress("scan", tr('1/4 · Fotoordner durchsuchen')))
     token = uuid.uuid4().hex
     result = {"seen": 0, "changed": 0, "removed": 0, "errors": [], "cancelled": False}
     for root in catalog.roots():
         separated(root, catalog.project)
         if not root.is_dir() or reparse(root):
-            result["errors"].append(f"Quelle nicht verfügbar: {root}")
+            result["errors"].append(tr('Quelle nicht verfügbar: {p0}', p0=(root)))
             continue
         complete = True
 
@@ -101,8 +102,8 @@ def scan(catalog, cancel=lambda: False, progress=lambda message: None, metrics=l
                     result["changed"] += int(changed)
                     if result["seen"] % 256 == 0:
                         catalog.db.commit()
-                        progress(f"Dateien prüfen: {result['seen']:,}")
-                        metrics(PhaseProgress("scan", "1/4 · Fotoordner durchsuchen", result["seen"]))
+                        progress(tr('Dateien prüfen: {p0:,}', p0=(result['seen'])))
+                        metrics(PhaseProgress("scan", tr('1/4 · Fotoordner durchsuchen'), result["seen"]))
                 except OSError as error:
                     walk_error(error)
         if complete:
@@ -111,7 +112,7 @@ def scan(catalog, cancel=lambda: False, progress=lambda message: None, metrics=l
                 AND substr(path,1,?)=? AND (seen IS NULL OR seen<>?)""", (len(prefix), prefix, token))
             result["removed"] += cursor.rowcount
         catalog.db.commit()
-    metrics(PhaseProgress("scan", "1/4 · Fotoordner geprüft", result["seen"], result["seen"]))
+    metrics(PhaseProgress("scan", tr('1/4 · Fotoordner geprüft'), result["seen"], result["seen"]))
     return result
 
 
@@ -125,15 +126,15 @@ def run(project, encoder, cancel=lambda: False, progress=lambda message: None, r
 
 def _run(project, encoder, cancel, progress, rebuild, batch_size, metrics):
     if batch_size < 1:
-        raise ValueError("Batchgröße muss positiv sein.")
+        raise ValueError(tr('Batchgröße muss positiv sein.'))
     started = time.perf_counter()
     report = {"encoded": 0, "reused": 0, "failed": 0, "cancelled": False, "timings": {}}
     with Catalog(project) as catalog:
         previous_model = catalog.meta("model")
         if previous_model and previous_model != encoder.key and not rebuild:
-            raise ValueError("Anderes Bildmodell: »Neu anordnen« verwenden, um die Karte vollständig neu zu berechnen.")
+            raise ValueError(tr('Anderes Bildmodell: »Neu anordnen« verwenden, um die Karte vollständig neu zu berechnen.'))
         if not catalog.roots():
-            raise ValueError("Zuerst einen Fotoordner hinzufügen.")
+            raise ValueError(tr('Zuerst einen Fotoordner hinzufügen.'))
         report["scan"] = scan(catalog, cancel, progress, metrics)
         report["timings"]["scan"] = time.perf_counter() - started
         if report["scan"]["cancelled"]:
@@ -158,9 +159,9 @@ def _run(project, encoder, cancel, progress, rebuild, batch_size, metrics):
             WHERE active=1 AND (vector IS NULL OR model<>?) ORDER BY id""", (encoder.key,)).fetchall()
         pending, report['skipped_heic'] = readable_rows(pending)
         if report['skipped_heic']:
-            progress(f"{report['skipped_heic']:,} HEIC-Dateien übersprungen. {MISSING_MESSAGE}")
+            progress(tr('{p0:,} HEIC-Dateien übersprungen. {p1}', p0=(report['skipped_heic']), p1=tr(MISSING_MESSAGE)))
         phase = time.perf_counter()
-        metrics(PhaseProgress("embedding", "2/4 · Bilder analysieren", 0, len(pending)))
+        metrics(PhaseProgress("embedding", tr('2/4 · Bilder analysieren'), 0, len(pending)))
         for start in range(0, len(pending), batch_size):
             if cancel():
                 report["cancelled"] = True
@@ -173,21 +174,21 @@ def _run(project, encoder, cancel, progress, rebuild, batch_size, metrics):
                     if error:
                         catalog.db.execute("UPDATE images SET error=? WHERE id=?", (error, item[0]["id"]))
                         report["failed"] += 1
-                        progress(f"Bildfehler: {item[0]['path']} · {error}")
+                        progress(tr('Bildfehler: {p0} · {p1}', p0=(item[0]['path']), p1=(error)))
                     else:
                         images.append(image)
                         items.append(item)
             if images:
                 vectors = np.asarray(encoder.encode(images), dtype=np.float32)
                 if vectors.ndim != 2 or len(vectors) != len(items) or not np.isfinite(vectors).all():
-                    raise ValueError("Bildmodell hat ungültige Merkmale geliefert.")
+                    raise ValueError(tr('Bildmodell hat ungültige Merkmale geliefert.'))
                 for (row, digest, name, width, height), vector in zip(items, vectors):
                     catalog.db.execute("""UPDATE images SET digest=?,thumb=?,width=?,height=?,model=?,vector=?,error=NULL
                         WHERE id=?""", (digest, name, width, height, encoder.key, vector.tobytes(), row["id"]))
                     report["encoded"] += 1
             catalog.db.commit()
-            progress(f"Bildanalyse ({encoder.device}): {min(start + batch_size, len(pending)):,} / {len(pending):,}")
-            metrics(PhaseProgress("embedding", "2/4 · Bilder analysieren",
+            progress(tr('Bildanalyse ({p0}): {p1:,} / {p2:,}', p0=tr(encoder.device), p1=(min(start + batch_size, len(pending))), p2=(len(pending))))
+            metrics(PhaseProgress("embedding", tr('2/4 · Bilder analysieren'),
                                   min(start + batch_size, len(pending)), len(pending)))
         report["timings"]["embedding"] = time.perf_counter() - phase
         phase = time.perf_counter()
@@ -195,7 +196,7 @@ def _run(project, encoder, cancel, progress, rebuild, batch_size, metrics):
             report["placed"] = arrange(catalog, cancel, progress, rebuild, metrics)
             report["cancelled"] = cancel()
         # Refresh deleted/changed rectangles even after a cancelled embedding phase.
-        metrics(PhaseProgress("saving", "4/4 · Projekt speichern", unit=""))
+        metrics(PhaseProgress("saving", tr('4/4 · Projekt speichern'), unit=""))
         catalog.refresh_bounds()
         catalog.bump_revision()
         report["timings"]["layout"] = time.perf_counter() - phase
@@ -204,7 +205,7 @@ def _run(project, encoder, cancel, progress, rebuild, batch_size, metrics):
         catalog.db.commit()
     report["seconds"] = time.perf_counter() - started
     if not report["cancelled"]:
-        metrics(PhaseProgress("done", "4/4 · Kartierung abgeschlossen", 1, 1, unit=""))
+        metrics(PhaseProgress("done", tr('4/4 · Kartierung abgeschlossen'), 1, 1, unit=""))
     return report
 
 
@@ -218,7 +219,7 @@ def run_folder_import(project, cancel=lambda: False, progress=lambda message: No
     report = {"prepared":0,"failed":0,"cancelled":False}
     with FileLock(str(Path(project)/"import.lock"),timeout=0), Catalog(project) as catalog:
         if not catalog.roots():
-            raise ValueError("Zuerst einen Fotoordner hinzufügen.")
+            raise ValueError(tr('Zuerst einen Fotoordner hinzufügen.'))
         report["scan"] = scan(catalog,cancel,progress,metrics)
         if report["scan"]["cancelled"]:
             report["cancelled"] = True
@@ -227,9 +228,9 @@ def run_folder_import(project, cancel=lambda: False, progress=lambda message: No
             AND (thumb IS NULL OR width IS NULL OR height IS NULL) ORDER BY id""").fetchall()
         pending, report['skipped_heic'] = readable_rows(pending)
         if report['skipped_heic']:
-            progress(f"{report['skipped_heic']:,} HEIC-Dateien übersprungen. {MISSING_MESSAGE}")
+            progress(tr('{p0:,} HEIC-Dateien übersprungen. {p1}', p0=(report['skipped_heic']), p1=tr(MISSING_MESSAGE)))
         report["reused"] = catalog.db.execute("SELECT count(*) FROM images WHERE active=1 AND thumb IS NOT NULL").fetchone()[0]
-        metrics(PhaseProgress("previews","2/4 · Vorschaubilder vorbereiten",0,len(pending)))
+        metrics(PhaseProgress("previews",tr('2/4 · Vorschaubilder vorbereiten'),0,len(pending)))
         for start in range(0,len(pending),batch_size):
             if cancel():
                 report["cancelled"] = True
@@ -240,7 +241,7 @@ def run_folder_import(project, cancel=lambda: False, progress=lambda message: No
                     if error:
                         catalog.db.execute("UPDATE images SET error=? WHERE id=?",(error,row["id"]))
                         report["failed"] += 1
-                        progress(f"Bildfehler: {row['path']} · {error}")
+                        progress(tr('Bildfehler: {p0} · {p1}', p0=(row['path']), p1=(error)))
                     else:
                         _,digest,name,width,height = item
                         catalog.db.execute("""UPDATE images SET digest=?,thumb=?,width=?,height=?,error=NULL WHERE id=?""",
@@ -248,8 +249,8 @@ def run_folder_import(project, cancel=lambda: False, progress=lambda message: No
                         report["prepared"] += 1
             catalog.db.commit()
             done = min(start+batch_size,len(pending))
-            progress(f"Vorschaubilder: {done:,} / {len(pending):,}")
-            metrics(PhaseProgress("previews","2/4 · Vorschaubilder vorbereiten",done,len(pending)))
+            progress(tr('Vorschaubilder: {p0:,} / {p1:,}', p0=(done), p1=(len(pending))))
+            metrics(PhaseProgress("previews",tr('2/4 · Vorschaubilder vorbereiten'),done,len(pending)))
         catalog.refresh_bounds()
         catalog.bump_revision()
         if not report["cancelled"]:
@@ -257,8 +258,8 @@ def run_folder_import(project, cancel=lambda: False, progress=lambda message: No
             report["cancelled"] = cancel()
         report["seconds"] = time.perf_counter()-started
         if not report["cancelled"]:
-            report["message"] = f"Ordneransicht bereit · {catalog.summary('folders')['mapped']:,} Bilder · {report['failed']:,} Bildfehler"
-            metrics(PhaseProgress("done","Ordneransicht gespeichert",1,1,""))
+            report["message"] = tr('Ordneransicht bereit · {p0:,} Bilder · {p1:,} Bildfehler', p0=(catalog.summary('folders')['mapped']), p1=(report['failed']))
+            metrics(PhaseProgress("done",tr('Ordneransicht gespeichert'),1,1,""))
         catalog.set_meta("last_folder_run",report)
         catalog.db.commit()
     return report

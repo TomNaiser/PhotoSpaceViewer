@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr
 
 import json
 import os
@@ -16,7 +17,7 @@ def revision_key(view):
 
 def validate_view(view):
     if view not in VIEWS:
-        raise ValueError("Unbekannte Ansicht")
+        raise ValueError(tr('Unbekannte Ansicht'))
     return view
 
 
@@ -27,7 +28,7 @@ def canonical(path: str | Path) -> Path:
 def separated(source: Path, project: Path) -> None:
     source, project = canonical(source), canonical(project)
     if source.is_relative_to(project) or project.is_relative_to(source):
-        raise ValueError("Fotoquelle und Projekt müssen getrennt sein und dürfen sich nicht enthalten.")
+        raise ValueError(tr('Fotoquelle und Projekt müssen getrennt sein und dürfen sich nicht enthalten.'))
 
 
 class Catalog:
@@ -82,7 +83,7 @@ class Catalog:
         version = self.meta("schema", 1)
         if version != 1:
             self.close()
-            raise ValueError(f"Nicht unterstützte Projektversion: {version}")
+            raise ValueError(tr('Nicht unterstützte Projektversion: {p0}', p0=(version)))
         self.set_meta("schema", 1)
         self.db.commit()
 
@@ -109,7 +110,7 @@ class Catalog:
         path = canonical(path)
         separated(path, self.project)
         if not path.is_dir():
-            raise ValueError(f"Kein lesbarer Ordner: {path}")
+            raise ValueError(tr('Kein lesbarer Ordner: {p0}', p0=(path)))
         for root in self.roots():
             if path.is_relative_to(root):
                 return

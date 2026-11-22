@@ -1,4 +1,5 @@
 """Persistent, continuous similarity layout without image overlaps."""
+from .i18n import tr
 from pathlib import Path
 
 import numpy as np
@@ -38,7 +39,7 @@ def arrange_free(catalog,cancel=lambda:False,progress=lambda message:None,
     placed_ids={row[0] for row in old}
     pending=[row for row in rows if row[0] not in placed_ids]
     if full:
-        metrics(PhaseProgress("spacing","UMAP-Abstände für die freie Karte skalieren",unit=""))
+        metrics(PhaseProgress("spacing",tr('UMAP-Abstände für die freie Karte skalieren'),unit=""))
         points=np.array([(r[1],r[2]) for r in rows],dtype=np.float64).reshape(-1,2)
         scale=map_scale(points,settings["gap"])*settings["scale"]
     else:
@@ -49,8 +50,8 @@ def arrange_free(catalog,cancel=lambda:False,progress=lambda message:None,
             return 0
         placement.reserve(row[1],row[2])
     updates=[]
-    progress("Bilder frei anordnen und Überlappungen vermeiden …")
-    metrics(PhaseProgress("free_placement","Freie Karte ohne Überlappung platzieren",0,len(pending)))
+    progress(tr('Bilder frei anordnen und Überlappungen vermeiden …'))
+    metrics(PhaseProgress("free_placement",tr('Freie Karte ohne Überlappung platzieren'),0,len(pending)))
     for index,row in enumerate(pending):
         if index%128==0 and cancel():
             return 0
@@ -59,10 +60,10 @@ def arrange_free(catalog,cancel=lambda:False,progress=lambda message:None,
             return 0
         updates.append((row[0],*position))
         if (index+1)%1024==0 or index+1==len(pending):
-            metrics(PhaseProgress("free_placement","Freie Karte ohne Überlappung platzieren",index+1,len(pending)))
+            metrics(PhaseProgress("free_placement",tr('Freie Karte ohne Überlappung platzieren'),index+1,len(pending)))
     if cancel():
         return 0
-    metrics(PhaseProgress("saving","Freie Ähnlichkeitskarte speichern",unit=""))
+    metrics(PhaseProgress("saving",tr('Freie Ähnlichkeitskarte speichern'),unit=""))
     try:
         if full:
             catalog.db.execute("DELETE FROM free_positions")
@@ -97,7 +98,7 @@ def prepare_free_view(project,cancel=lambda:False,progress=lambda message:None,
         if refit:
             old_revision=catalog.meta("revision",0)
             folder_current=catalog.meta("folder_source_revision")==old_revision
-            progress("Karte aus gespeicherten Bildmerkmalen neu berechnen …")
+            progress(tr('Karte aus gespeicherten Bildmerkmalen neu berechnen …'))
             arrange(catalog,cancel,progress,rebuild=True,metrics=metrics,settings=requested)
             if folder_current:
                 catalog.set_meta("folder_source_revision",catalog.meta("revision",0))
@@ -107,5 +108,5 @@ def prepare_free_view(project,cancel=lambda:False,progress=lambda message:None,
         arranged=arrange_free(catalog,cancel,progress,metrics,settings=requested)
         return {"cancelled":cancel(),"placed":arranged,"refit":refit,
                 "message":"Abgebrochen." if cancel() else (
-                    "Ähnlichkeitskarten aus gespeicherten Merkmalen neu angeordnet" if refit else
-                    "Ähnlichkeitskarte gespeichert")}
+                    tr('Ähnlichkeitskarten aus gespeicherten Merkmalen neu angeordnet') if refit else
+                    tr('Ähnlichkeitskarte gespeichert'))}

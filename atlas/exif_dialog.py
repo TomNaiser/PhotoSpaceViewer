@@ -1,4 +1,5 @@
 """Native, searchable EXIF details; text only, no external resources."""
+from .i18n import tr
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -11,7 +12,7 @@ from .photo_metadata import display_capture
 class ExifDialog(QDialog):
     def __init__(self,path,parent=None):
         super().__init__(parent)
-        self.setWindowTitle('EXIF anzeigen')
+        self.setWindowTitle(tr('EXIF anzeigen'))
         self.resize(900,620)
         layout=QVBoxLayout(self)
         self.path_label=QLabel(str(Path(path)))
@@ -19,38 +20,38 @@ class ExifDialog(QDialog):
         self.path_label.setWordWrap(True)
         self.path_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.path_label)
-        self.summary=QLabel('Bildmetadaten werden gelesen …')
+        self.summary=QLabel(tr('Bildmetadaten werden gelesen …'))
         self.summary.setTextFormat(Qt.TextFormat.PlainText)
         self.summary.setWordWrap(True)
         self.summary.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.summary)
         self.search=QLineEdit()
-        self.search.setPlaceholderText('Eigenschaft oder Wert suchen …')
+        self.search.setPlaceholderText(tr('Eigenschaft oder Wert suchen …'))
         self.search.textChanged.connect(self.filter_rows)
         layout.addWidget(self.search)
         self.tree=QTreeWidget()
-        self.tree.setHeaderLabels(['Eigenschaft','Wert','Kennung'])
+        self.tree.setHeaderLabels([tr('Eigenschaft'),tr('Wert'),tr('Kennung')])
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
         self.tree.header().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
         self.tree.setColumnWidth(2,240)
         layout.addWidget(self.tree,1)
         row=QHBoxLayout()
-        copy=QPushButton('Auswahl kopieren')
+        copy=QPushButton(tr('Auswahl kopieren'))
         copy.setEnabled(False)
         self.tree.itemSelectionChanged.connect(lambda:copy.setEnabled(bool(self.tree.selectedItems())))
         copy.clicked.connect(self.copy_selection)
         row.addWidget(copy);row.addStretch()
-        close=QPushButton('Schließen');close.clicked.connect(self.close)
+        close=QPushButton(tr('Schließen'));close.clicked.connect(self.close)
         row.addWidget(close);layout.addLayout(row)
 
     def set_metadata(self,info):
-        self.summary.setText('Metadaten nicht verfügbar: '+info.error if info.error else
-            f'Aufnahmedatum: {display_capture(info.captured)}\nAufnahmeort: {info.location or "nicht vorhanden"}')
+        self.summary.setText(tr('Metadaten nicht verfügbar: ')+info.error if info.error else
+            tr('Aufnahmedatum: {p0}\nAufnahmeort: {p1}', p0=(display_capture(info.captured)), p1=(info.location or tr('nicht vorhanden'))))
         if info.warnings:
             self.summary.setText(self.summary.text()+'\n'+ '\n'.join(info.warnings))
         elif not info.error and len(info.rows)<=3:
-            self.summary.setText(self.summary.text()+'\nKeine auslesbaren EXIF-Angaben vorhanden.')
+            self.summary.setText(self.summary.text()+tr('\nKeine auslesbaren EXIF-Angaben vorhanden.'))
         self.tree.clear();groups={}
         for group,name,value,code in info.rows:
             if group not in groups:

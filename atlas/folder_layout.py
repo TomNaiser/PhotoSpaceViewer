@@ -1,5 +1,6 @@
 """Persistent count-weighted treemap; independent of the similarity layout."""
 from __future__ import annotations
+from .i18n import tr
 
 import bisect
 import colorsys
@@ -66,10 +67,10 @@ def arrange_folders(catalog, cancel=lambda: False, progress=lambda message: None
                     metrics=lambda update: None, force=False):
     if not force and current(catalog):
         return 0
-    metrics(PhaseProgress("folder_tree", "3/4 · Ordnerstruktur gruppieren", unit=""))
-    progress("Ordnerstruktur aus dem gespeicherten Bildkatalog aufbauen …")
+    metrics(PhaseProgress("folder_tree", tr('3/4 · Ordnerstruktur gruppieren'), unit=""))
+    progress(tr('Ordnerstruktur aus dem gespeicherten Bildkatalog aufbauen …'))
     roots = catalog.roots()
-    tree = Node("", "Projekt")
+    tree = Node("", tr('Projekt'))
     for root in roots:
         tree.children[str(root)] = Node(str(root), root.name or str(root))
     rows = catalog.db.execute("""SELECT id,path,width,height FROM images WHERE active=1
@@ -78,7 +79,7 @@ def arrange_folders(catalog, cancel=lambda: False, progress=lambda message: None
         if i % 1024 == 0 and cancel():
             return 0
         if i % 2048 == 0:
-            metrics(PhaseProgress("folder_tree","3/4 · Ordnerstruktur aus dem Katalog lesen",i,len(rows)))
+            metrics(PhaseProgress("folder_tree",tr('3/4 · Ordnerstruktur aus dem Katalog lesen'),i,len(rows)))
         path = Path(row["path"])
         root = next((r for r in roots if path.is_relative_to(r)), None)
         if root is None:
@@ -145,11 +146,11 @@ def arrange_folders(catalog, cancel=lambda: False, progress=lambda message: None
                 py = cy+(index//cols)*cellh+(cellh-ih)/2
                 positions.append((row["id"],px,py,iw,ih))
             if len(positions)-reported>=1024 or len(positions)==total:
-                metrics(PhaseProgress("folder_placement", "3/4 · Bilder nach Ordnern platzieren",len(positions),total))
+                metrics(PhaseProgress("folder_placement", tr('3/4 · Bilder nach Ordnern platzieren'),len(positions),total))
                 reported=len(positions)
     if cancel():
         return 0
-    metrics(PhaseProgress("saving", "4/4 · Ordnerkarte speichern", unit=""))
+    metrics(PhaseProgress("saving", tr('4/4 · Ordnerkarte speichern'), unit=""))
     try:
         catalog.db.execute("DELETE FROM folder_positions")
         catalog.db.execute("DELETE FROM folder_bounds")
@@ -167,7 +168,7 @@ def arrange_folders(catalog, cancel=lambda: False, progress=lambda message: None
     except Exception:
         catalog.db.rollback()
         raise
-    progress(f"Ordnerkarte gespeichert: {total:,} Bilder")
+    progress(tr('Ordnerkarte gespeichert: {p0:,} Bilder', p0=(total)))
     return len(positions)
 
 
@@ -175,4 +176,4 @@ def prepare_folder_view(project, cancel=lambda: False, progress=lambda message: 
                         metrics=lambda update: None):
     with FileLock(str(Path(project)/"import.lock"),timeout=0), Catalog(project) as catalog:
         placed = arrange_folders(catalog,cancel,progress,metrics)
-        return {"placed":placed,"cancelled":cancel(),"message":"Ordneransicht bereit" if not cancel() else "Abgebrochen."}
+        return {"placed":placed,"cancelled":cancel(),"message":tr('Ordneransicht bereit') if not cancel() else "Abgebrochen."}

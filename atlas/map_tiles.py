@@ -1,4 +1,5 @@
 """On-demand HTTPS map tiles with bounded, provider-aware local HTTP caching."""
+from .i18n import tr
 import hashlib
 import io
 import os
@@ -45,7 +46,7 @@ def cache_lifetime(headers,now):
 
 class RejectRedirects(HTTPRedirectHandler):
     def redirect_request(self,request,fp,code,msg,headers,newurl):
-        raise HTTPError(request.full_url,code,'Kartenweiterleitung nicht erlaubt',headers,fp)
+        raise HTTPError(request.full_url,code,tr('Kartenweiterleitung nicht erlaubt'),headers,fp)
 
 
 class MapTileCache:
@@ -67,7 +68,7 @@ class MapTileCache:
 
     def get(self,provider,z,x,y,referrer):
         url=provider.url.format(z=z,x=x,y=y)
-        if not provider.allows(url):raise ValueError('Ungültige Kartenkachel')
+        if not provider.allows(url):raise ValueError(tr('Ungültige Kartenkachel'))
         key=hashlib.sha256(url.encode()).hexdigest()
         with self.locks[hash(key)%len(self.locks)]:
             now=time.time()
@@ -86,13 +87,13 @@ class MapTileCache:
                     # Do not follow a provider redirect to a different host or
                     # tracking endpoint. The configured endpoint is the limit.
                     if response.geturl()!=url:
-                        raise ValueError('Unerwartete Weiterleitung des Kartenanbieters')
+                        raise ValueError(tr('Unerwartete Weiterleitung des Kartenanbieters'))
                     data=response.read(2*1024**2+1)
-                    if len(data)>2*1024**2:raise ValueError('Kartenkachel zu groß')
+                    if len(data)>2*1024**2:raise ValueError(tr('Kartenkachel zu groß'))
                     response_headers={key.lower():value for key,value in response.headers.items()}
                 with Image.open(io.BytesIO(data)) as image:
                     if image.width>1024 or image.height>1024 or image.format not in ('PNG','JPEG','WEBP'):
-                        raise ValueError('Nicht unterstützte Kartenkachel')
+                        raise ValueError(tr('Nicht unterstützte Kartenkachel'))
                     mime=Image.MIME[image.format];image.verify()
             except HTTPError as error:
                 if error.code!=304 or old is None:

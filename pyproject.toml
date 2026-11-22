@@ -28,7 +28,7 @@ bilderatlas = "atlas.__main__:main"
 include = ["atlas*"]
 
 [tool.setuptools.package-data]
-atlas = ["web/*", "web/vendor/*"]
+atlas = ["web/*", "web/vendor/*", "locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

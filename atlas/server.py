@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr
 
 import json
 import math
@@ -11,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 from .catalog import Catalog, validate_view
 from .tiles import TileRenderer, manifest
 from .timeline import DateFilter,date_summary
+from .i18n import javascript as translation_script
 
 WEB = Path(__file__).parent / "web"
 ASSETS = {"": ("index.html", "text/html; charset=utf-8"),
@@ -53,7 +55,9 @@ class MapServer:
                     return
                 route = parsed.path[len(prefix):]
                 try:
-                    if route in ASSETS:
+                    if route == 'i18n.js':
+                        self.respond(200, translation_script(), 'text/javascript; charset=utf-8')
+                    elif route in ASSETS:
                         path, mime = ASSETS[route]
                         self.respond(200, (WEB / path).read_bytes(), mime)
                     elif route == "manifest":
@@ -69,7 +73,7 @@ class MapServer:
                         view = validate_view(params.get("view",["similarity"])[0])
                         x, y = float(params["x"][0]), float(params["y"][0])
                         if not math.isfinite(x) or not math.isfinite(y):
-                            raise ValueError("Koordinaten")
+                            raise ValueError(tr('Koordinaten'))
                         with Catalog(owner.project, readonly=True) as catalog:
                             row = catalog.hit(x, y,view,DateFilter.from_query(params))
                             hit = {"id": row["id"], "path": row["path"]} if row else None
@@ -78,7 +82,7 @@ class MapServer:
                         params = parse_qs(parsed.query)
                         values = [float(params[k][0]) for k in ("x0","y0","x1","y1","scale")]
                         if not all(math.isfinite(v) for v in values) or values[-1]<=0:
-                            raise ValueError("Ungültiger Ausschnitt")
+                            raise ValueError(tr('Ungültiger Ausschnitt'))
                         with Catalog(owner.project,readonly=True) as catalog:
                             regions = [dict(row) for row in catalog.regions(*values)]
                         self.respond(200,json.dumps(regions).encode())
@@ -88,7 +92,7 @@ class MapServer:
                         if len(parts) == 6:
                             view = validate_view(parts.pop(1))
                         if len(parts) != 5 or not parts[-1].endswith(".png"):
-                            raise ValueError("Kachel")
+                            raise ValueError(tr('Kachel'))
                         revision, level, x, y = map(int, [*parts[1:4], parts[4][:-4]])
                         if not owner.slots.acquire(timeout=10):
                             self.respond(503, b"{}")

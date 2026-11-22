@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .i18n import tr
 
 import hashlib
 import tempfile
@@ -18,7 +19,7 @@ def load_rgb(path: str | Path) -> Image.Image:
     require_reader(path)
     with Image.open(path) as source:
         if source.width * source.height > MAX_PIXELS:
-            raise ValueError("Bild über 64 Megapixel; für diesen Decoder zu groß.")
+            raise ValueError(tr('Bild über 64 Megapixel; für diesen Decoder zu groß.'))
         oriented = ImageOps.exif_transpose(source)
         if "A" in oriented.getbands() or "transparency" in oriented.info:
             rgba = oriented.convert("RGBA")

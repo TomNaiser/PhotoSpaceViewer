@@ -1,6 +1,7 @@
 """Use an optional, user-installed HEIC reader; never obtain or install one."""
 from importlib import import_module
 from pathlib import Path
+from .i18n import tr
 
 EXTENSIONS = frozenset({'.heic', '.heif', '.heics', '.heifs', '.hif'})
 PROVIDER_URL = 'https://pypi.org/project/pillow-heif/'
@@ -34,7 +35,7 @@ def requires_reader(path):
 
 def require_reader(path):
     if requires_reader(path) and not available():
-        raise OSError(MISSING_MESSAGE)
+        raise OSError(tr(MISSING_MESSAGE))
 
 
 def readable_rows(rows):
