@@ -25,7 +25,7 @@ def test_map_requests_are_limited_to_the_chosen_provider_and_local_assets():
     assert not atlas.allows(QUrl('https://tile.openstreetmap.org/14/8718/5690.png'))
     requests.contexts.clear()
     assert not requests.allows(QUrl('https://tile.openstreetmap.org/14/8718/5690.png'))
-    assert USER_AGENT.startswith('Bilderatlas/')
+    assert USER_AGENT.startswith('PhotoSpaceViewer/')
 
 
 @pytest.mark.parametrize('point',[(float('nan'),10),(90.1,0),(0,180.1),(0,),'bad'])

@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "bilderatlas"
+name = "photospaceviewer"
 version = "0.1.0"
 authors = [{name = "Thomas Naiser"}]
 license = "MIT AND BSD-2-Clause AND BSD-3-Clause"
@@ -19,10 +19,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+text = ["transformers==5.24.0", "tokenizers==0.23.3"]
 test = ["pytest>=8,<10"]
 build = ["build==1.4.0"]
 
 [project.scripts]
+photospaceviewer = "atlas.__main__:main"
 bilderatlas = "atlas.__main__:main"
 
 [tool.setuptools.packages.find]

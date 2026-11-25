@@ -10,15 +10,16 @@ from zipfile import ZipFile
 
 def verify(directory):
     directory = Path(directory)
-    wheels = list(directory.glob('bilderatlas-*.whl'))
-    sources = list(directory.glob('bilderatlas-*.tar.gz'))
+    wheels = list(directory.glob('photospaceviewer-*.whl'))
+    sources = list(directory.glob('photospaceviewer-*.tar.gz'))
     if len(wheels) != 1 or len(sources) != 1:
-        raise ValueError('Expected exactly one Bilderatlas source archive and wheel in the output directory.')
+        raise ValueError('Expected exactly one PhotoSpaceViewer source archive and wheel in the output directory.')
     with tarfile.open(sources[0]) as source:
         names = source.getnames()
         root = names[0].split('/')[0]
         dependencies = json.load(source.extractfile(root + '/build-support/web-dependencies.json'))
         for required in ('build_support.py', 'MANIFEST.in', 'pyproject.toml',
+                         'Start-PhotoSpaceViewer.cmd', 'Start-Bilderatlas.cmd',
                          'scripts/build_package.py', 'scripts/verify_package.py', 'docs/INSTALLATION.md'):
             if root + '/' + required not in names:
                 raise ValueError('Missing source build input: ' + required)
@@ -29,7 +30,9 @@ def verify(directory):
     with ZipFile(wheels[0]) as wheel:
         names = wheel.namelist()
         for required in ('atlas/web_assets.py', 'atlas/web/app.js', 'atlas/locales/de.json',
-                         'atlas/locales/en.json', 'atlas/web/vendor/BILDERATLAS_LICENSE.txt'):
+                         'atlas/locales/en.json', 'atlas/web/vendor/PHOTOSPACEVIEWER_LICENSE.txt',
+                         'atlas/text_search.py', 'atlas/text_search_ui.py', 'atlas/text_process.py',
+                         'atlas/text_worker.py', 'atlas/search_filter.py', 'atlas/web/vendor/TEXT_SEARCH_LICENSE.txt'):
             if required not in names:
                 raise ValueError('Missing application file: ' + required)
         receipt = json.loads(wheel.read('atlas/web/vendor/THIRD_PARTY_BUILD.json'))
@@ -48,8 +51,22 @@ def verify(directory):
         if 'atlas/web/vendor/qwebchannel.js' in names or any(name.endswith(('.dll', '.pyd', '.exe')) for name in names):
             raise ValueError('Wheel contains copied Qt bridge or native binaries.')
         metadata = BytesParser().parsebytes(wheel.read(next(name for name in names if name.endswith('.dist-info/METADATA'))))
+        if metadata['Name'] != 'photospaceviewer':
+            raise ValueError('Unexpected application package name.')
+        entry_points = wheel.read(next(name for name in names if name.endswith('.dist-info/entry_points.txt'))).decode()
+        for command in ('photospaceviewer', 'bilderatlas'):
+            if f'{command} = atlas.__main__:main' not in entry_points:
+                raise ValueError('Missing application command: ' + command)
         if any('heif' in value.lower() for value in metadata.get_all('Requires-Dist', [])):
             raise ValueError('Unexpected HEIC dependency.')
+        if 'text' not in metadata.get_all('Provides-Extra', []):
+            raise ValueError('Optional text-search extra is missing.')
+        for package in ('transformers', 'tokenizers'):
+            requirements = [value for value in metadata.get_all('Requires-Dist', []) if value.startswith(package)]
+            if len(requirements) != 1 or 'extra == "text"' not in requirements[0]:
+                raise ValueError('Text dependency is not optional: ' + package)
+        if any(name.endswith(('.safetensors', '.onnx', '.bin')) for name in names):
+            raise ValueError('Wheel unexpectedly bundles model weights.')
     print('Verified: source build inputs, pinned browser files, licenses and locales; no native binaries or HEIC dependency.')
 
 

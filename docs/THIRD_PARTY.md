@@ -35,6 +35,20 @@ der Lizenzkompatibilität jeder Kombination oder späteren Weitergabe.
 
 Python- und Qt-Bibliotheken werden durch den Paketmanager installiert und hier nicht als Binärinstaller gebündelt. Getestete Versionen stehen in `requirements-lock-cu130.txt`.
 
+## Optionale Textsuche
+
+Das pip-Extra `text` ergänzt Transformers **5.24.0** und Tokenizers **0.23.3**
+(je Apache-2.0). OpenCLIP wird nicht verwendet. Die separat und ausdrücklich
+bereitgestellten Textgewichte und Tokenizerdateien stammen aus
+[`google/siglip2-base-patch16-224`, Revision 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2](https://huggingface.co/google/siglip2-base-patch16-224/tree/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2),
+Apache-2.0 laut Anbieter. Zur Laufzeit nur den Textturm laden; keine Gemma-
+Sprachmodellgewichte und kein Übersetzungsdienst. Der Apache-Lizenztext ist unter
+`atlas/web/vendor/TEXT_SEARCH_LICENSE.txt` und im Über-Dialog zugänglich.
+Weitere Pakete behalten ihre eigenen Bedingungen. Konkreter Bestand und
+SBOM-Nachweise: `TEXT_DEPENDENCY_LICENSES.json`; Details: `TEXT_SEARCH.md`,
+`LICENSE_REVIEW.md`. Diese Erweiterung ändert die MIT-Lizenz des eigenen Codes
+nicht. Modellgewichte und Python-Binärpakete werden nicht im Wheel mitgeliefert.
+
 ## Open Source / Open Weights und CUDA
 
 Der gewählte Bildencoder ist Open Weights unter Apache-2.0. Die Kernbibliotheken sind Open Source (u. a. OpenSeadragon BSD-3-Clause, Qt/PySide6 mit Open-Source-Lizenzoption, UMAP BSD). Die Anwendung greift auf keine proprietäre KI-API zu.

@@ -50,10 +50,10 @@ class ImageLRU:
             return image
 
 
-def manifest(catalog, view="similarity",date_filter=None):
+def manifest(catalog, view="similarity",date_filter=None,search_filter=None):
     validate_view(view)
     date_filter=date_filter or DateFilter()
-    summary = catalog.summary(view,date_filter)
+    summary = catalog.summary(view,date_filter,search_filter)
     x0, x1, y0, y1 = summary["extent"]
     if view == "folders":
         ratio = catalog.db.execute("""SELECT max(max(i.width/p.width,i.height/p.height))
@@ -69,6 +69,7 @@ def manifest(catalog, view="similarity",date_filter=None):
     height = math.ceil((y1 - y0 + 256) * native_scale)
     return {**summary, "width": width, "height": height, "tileSize": TILE,"renderVersion":RENDER_VERSION,
             "dateFilter":date_filter.values(),"datesRevision":catalog.meta('dates_revision',0),
+            "searchActive": bool(search_filter is not None and search_filter.enabled),
             "maxLevel": math.ceil(math.log2(max(width, height))),
             "nativeScale": native_scale, "offsetX": x0 - 128, "offsetY": y0 - 128,
             "stale": (view == "folders" and catalog.meta("folder_source_revision") != catalog.meta("revision",0)) or
@@ -91,10 +92,12 @@ class TileRenderer:
             self.info = manifest(catalog)
         self.infos = {"similarity": self.info}
 
-    def render(self, revision: int, level: int, tx: int, ty: int, view="similarity",date_filter=None):
+    def render(self, revision: int, level: int, tx: int, ty: int, view="similarity",date_filter=None,search_filter=None):
         validate_view(view)
         date_filter=date_filter or DateFilter()
         key = f"r{RENDER_VERSION}-{view}-{revision}-{date_filter.key}-{level}-{tx}-{ty}"
+        if search_filter is not None and search_filter.enabled:
+            key += '-s' + search_filter.key
         with self.locks[hash(key) % len(self.locks)]:
             with Catalog(self.project, readonly=True) as catalog:
                 date_revision=catalog.meta('dates_revision',0) if date_filter.enabled else 0
@@ -122,12 +125,12 @@ class TileRenderer:
                 if view == "folders":
                     self._folder_background(catalog,tile,x0,y0,x1,y1,scale)
                 if view in ("folders","free"):
-                    rows = catalog.intersect(x0,y0,x1,y1,limit=257,view=view,date_filter=date_filter)
+                    rows = catalog.intersect(x0,y0,x1,y1,limit=257,view=view,date_filter=date_filter,search_filter=search_filter)
                 if (view == "similarity" and 256 * scale < 6) or (view in ("folders","free") and len(rows)>256):
-                    self._density(catalog, tile, x0, y0, x1, y1, scale,view,date_filter)
+                    self._density(catalog, tile, x0, y0, x1, y1, scale,view,date_filter,search_filter)
                 else:
                     # Non-overlapping cells bound visible images at this LOD.
-                    rows = rows if rows is not None else catalog.intersect(x0, y0, x1, y1, limit=2048,date_filter=date_filter)
+                    rows = rows if rows is not None else catalog.intersect(x0, y0, x1, y1, limit=2048,date_filter=date_filter,search_filter=search_filter)
                     for row in rows:
                         self._paint(tile, row, x0, y0, scale, native=level == info["maxLevel"])
             buffer = io.BytesIO()
@@ -141,9 +144,12 @@ class TileRenderer:
             self.prune()
         return data
 
-    def _density(self,catalog, tile, x0, y0, x1, y1, scale,view="similarity",date_filter=None):
+    def _density(self,catalog, tile, x0, y0, x1, y1, scale,view="similarity",date_filter=None,search_filter=None):
         table = {"similarity":"bounds","free":"free_bounds","folders":"folder_bounds"}[view]
         condition,params=(date_filter or DateFilter()).sql()
+        if search_filter is not None:
+            extra,extra_params=search_filter.sql(catalog.db)
+            condition+=extra;params+=extra_params
         rows = catalog.db.execute(f"""WITH bins AS (SELECT
             min(63,max(0,CAST((b.x0-?)*?/4 AS INTEGER))) AS gx,
             min(63,max(0,CAST((b.y0-?)*?/4 AS INTEGER))) AS gy,count(*) AS n,min(i.id) AS representative

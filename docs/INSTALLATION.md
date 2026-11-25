@@ -1,8 +1,16 @@
 # Installation und Paketbau
 
-Bilderatlas wird als Python-Paket installiert. Python 3.11 x64 unter Windows ist
+PhotoSpaceViewer wird als Python-Paket installiert. Python 3.11 x64 unter Windows ist
 die geprüfte Umgebung; macOS/Linux sind noch nicht abgenommen. Ein eigenständiger
 EXE-Bau oder Installer ist nicht Teil dieses Verfahrens.
+
+Seit der Umbenennung heißt das Paket `photospaceviewer`, der Startbefehl
+`photospaceviewer` und die lokale Startdatei `Start-PhotoSpaceViewer.cmd`.
+Der bisherige Befehl `bilderatlas` und `Start-Bilderatlas.cmd` bleiben als
+Weiterleitungen verfügbar. Das Python-Modul heißt weiterhin `atlas`.
+Vorhandene Speicherpfade unter `Bilderatlas` und die Umgebungsvariablen mit
+`BILDERATLAS_` bleiben aus Kompatibilitätsgründen erhalten. Modelle,
+Spracheinstellung und Projekthistorie benötigen dadurch keine Migration.
 
 ## Aus dem heruntergeladenen Repository installieren
 
@@ -11,13 +19,13 @@ Im Hauptverzeichnis des Repositorys:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\bilderatlas.exe gui
+.\.venv\Scripts\photospaceviewer.exe gui
 ```
 
-`bilderatlas.exe` ist ein von pip erzeugter Startbefehl und benötigt weiterhin
+`photospaceviewer.exe` ist ein von pip erzeugter Startbefehl und benötigt weiterhin
 die Python-Umgebung. Er ist keine eigenständig weitergebbare Programmdatei.
 pip installiert die Python-Abhängigkeiten. OpenSeadragon und Leaflet werden beim
-Bauen des Bilderatlas-Pakets automatisch aus der npm-Registry bezogen; Node.js
+Bauen des PhotoSpaceViewer-Pakets automatisch aus der npm-Registry bezogen; Node.js
 oder npm müssen dafür nicht installiert sein. Versionen, HTTPS-Adressen und
 SHA-256-Prüfsummen stehen in `build-support/web-dependencies.json`. Nur die
 benötigten Dateien und Original-Lizenzen gelangen ins fertige Wheel. Qt
@@ -31,14 +39,25 @@ ein **Platzhalter**, solange noch kein GitHub-Repository existiert:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "git+https://github.com/DEINNAME/Bilderatlas.git"
-.\.venv\Scripts\bilderatlas.exe gui
+.\.venv\Scripts\python.exe -m pip install "git+https://github.com/DEINNAME/PhotoSpaceViewer.git"
+.\.venv\Scripts\photospaceviewer.exe gui
 ```
 
 Für feste Veröffentlichungen einen vorhandenen Versions-Tag oder vollständigen
 Commit anhängen (`.git@VERSION`). Es wurde kein Remote angelegt und nichts
 hochgeladen. Ältere lokale Commits enthalten weiterhin die damals mitgeführten
 Browserdateien; die Historie wird durch diese Umstellung nicht umgeschrieben.
+
+## Textsuche freiwillig auswählen oder später ergänzen
+
+Bei der Installation aus dem Repository `python -m pip install ".[text]"`
+statt `python -m pip install .` verwenden. Bei einer bestehenden Installation
+kann derselbe Befehl später ausgeführt werden. Anschließend in der Anwendung
+links **Bilder suchen → Textsuche einrichten → Textmodell bereitstellen** wählen: separater, ausdrücklich
+bestätigter Download von rund 1,55 GB, einmalig für alle Projekte. Die
+Standardinstallation lädt keine Textgewichte. Befehle für eine reine
+Nachinstallation der Bibliotheken und vollständige Bedienung:
+[Optionale Textsuche](TEXT_SEARCH.md).
 
 ## CPU oder NVIDIA-Grafikkarte
 
@@ -59,16 +78,16 @@ auch Testwerkzeuge und ist Windows-/CUDA-spezifisch.
 ## HEIC nachträglich vom Drittanbieter installieren
 
 Der Anwender entscheidet selbst über den separaten Bezug. In derselben
-Python-Umgebung wie Bilderatlas:
+Python-Umgebung wie PhotoSpaceViewer:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pillow-heif
 ```
 
 Danach die Anwendung neu starten und das Projekt aktualisieren. Der vorhandene
-Reader wird erkannt; ein Neubau von Bilderatlas ist nicht erforderlich. Eine
+Reader wird erkannt; ein Neubau von PhotoSpaceViewer ist nicht erforderlich. Eine
 bereits installierte kompatible `pi_heif`-Erweiterung wird ebenfalls erkannt.
-Bilderatlas liefert keinen Decoder mit und bietet weder Pflichtabhängigkeit
+PhotoSpaceViewer liefert keinen Decoder mit und bietet weder Pflichtabhängigkeit
 noch Decoderdownload oder -installer. Es gelten die
 [Anbieterhinweise](https://pypi.org/project/pillow-heif/) und die Bedingungen des
 konkreten Pakets samt nativen Codecs. Für diese Paketumstellung wird kein neuer
@@ -89,7 +108,7 @@ Lizenztexte, aber keine Python-/Qt-/CUDA-Binärbibliotheken, Modellgewichte oder
 HEIC-Decoder. Die Python-Abhängigkeiten bezieht pip bei der Installation separat.
 
 ```powershell
-python -m pip install dist/bilderatlas-0.1.0-py3-none-any.whl
+python -m pip install dist/photospaceviewer-0.1.0-py3-none-any.whl
 ```
 
 Im Quellstand liegen nur Bauregeln, Quellenhinweise und Lizenztexte der

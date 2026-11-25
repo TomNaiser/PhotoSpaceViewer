@@ -1,6 +1,6 @@
-# Bilderatlas
+# PhotoSpaceViewer
 
-Copyright (c) 2026 Thomas Naiser. Der eigene Bilderatlas-Code steht unter der
+Copyright (c) 2026 Thomas Naiser. Der eigene PhotoSpaceViewer-Code steht unter der
 MIT-Lizenz in `LICENSE`.
 
 Die MIT-Lizenz gilt nicht als Neulizenzierung von Fremdsoftware, Modellgewichten,
@@ -15,6 +15,7 @@ und Bedingungen bleiben bestehen. Insbesondere:
 - Ein HEIC-Decoder wird nicht mitgeliefert, gebaut oder heruntergeladen.
   Vom Nutzer separat installierte Erweiterungen behalten ihre eigenen Lizenzen.
 - SigLIP-2-Modellgewichte: eigene Apache-2.0-Bedingungen.
+- Optionale Textsuche: Transformers und Tokenizers unter Apache-2.0; weitere Paketbedingungen bleiben eigenständig. Keine Gewichte oder Bibliotheksbinärdateien im PhotoSpaceViewer-Paket; `docs/TEXT_SEARCH.md` und `docs/TEXT_DEPENDENCY_LICENSES.json`.
 - OpenStreetMap-Daten: ODbL und gesonderte Bedingungen des Kartendienstes.
 - NVIDIA-Laufzeiten: eigene Bedingungen; keine MIT-Neulizenzierung.
 

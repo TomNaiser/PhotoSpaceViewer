@@ -17,7 +17,7 @@ from PIL import Image
 
 from . import __version__
 
-USER_AGENT=f'Bilderatlas/{__version__} (desktop geographic viewer)'
+USER_AGENT=f'PhotoSpaceViewer/{__version__} (desktop geographic viewer)'
 
 
 @dataclass

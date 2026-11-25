@@ -38,7 +38,7 @@ def atomic_write(path, data):
 
 
 def download(url):
-    request = Request(url, headers={'User-Agent': 'Bilderatlas-build/0.1'})
+    request = Request(url, headers={'User-Agent': 'PhotoSpaceViewer-build/0.1'})
     with build_opener(NoRedirect()).open(request, timeout=30) as response:
         data = response.read(LIMIT + 1)
     if len(data) > LIMIT:

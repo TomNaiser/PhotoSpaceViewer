@@ -20,6 +20,8 @@ let timelineInitialized=false;
 let timelineBusy=false;
 let timelineAutoAttempted=false;
 let timelineTimer=null;
+let pendingSearchBounds=null;
+let searchFilterKey=null;
 
 if (window.qt && window.QWebChannel) {
   new QWebChannel(qt.webChannelTransport, channel => {
@@ -49,7 +51,8 @@ function setAtlasFullscreen(enabled) {
 }
 byId("fullscreen").onclick=()=>bridge?.toggleFullscreen();
 
-function withTimeline(url,filter=timelineFilter,revision=null) {
+function withTimeline(url,filter=timelineFilter,revision=null,searchKey=searchFilterKey) {
+  if(searchKey) url.searchParams.set('search',searchKey);
   if(filter?.enabled) {
     url.searchParams.set("timeline","1");
     if(filter.start) url.searchParams.set("from",filter.start);
@@ -173,6 +176,7 @@ document.querySelectorAll("[data-timeline-days]").forEach(button=>button.onclick
 async function reloadAtlas(view=currentView) {
   if (!["similarity","free","folders"].includes(view)) return;
   const requestGeneration=++generation;
+  const searchKey=searchFilterKey;
   if(viewer && info && viewer.world.getItemCount()) {
     const center=viewer.viewport.getCenter();
     viewStates.set(info.view,{revision:info.revision,center:{x:center.x,y:center.y},zoom:viewer.viewport.getZoom()});
@@ -182,7 +186,7 @@ async function reloadAtlas(view=currentView) {
     await loadTimeline();
     if(requestGeneration!==generation) return;
     const filter={...timelineFilter};
-    const endpoint=withTimeline(new URL("manifest",base),filter); endpoint.searchParams.set("view",view);
+    const endpoint=withTimeline(new URL("manifest",base),filter,null,searchKey); endpoint.searchParams.set("view",view);
     const response = await fetch(endpoint);
     if (!response.ok) throw new Error(tr("Projekt kann nicht geladen werden."));
     const data = await response.json();
@@ -193,17 +197,22 @@ async function reloadAtlas(view=currentView) {
     if(foldersAbort) foldersAbort.abort();
     byId("folder-layer").replaceChildren();
     byId("folder-path").textContent="";
-    const imageCount=info.mapped.toLocaleString(locale)+(filter.enabled ? ' / '+info.mappedTotal.toLocaleString(locale) : '');
-    const imageText=info.mapped===1&&!filter.enabled ? tr('{count} Bild',{count:imageCount}) : tr('{count} Bilder',{count:imageCount});
+    const imageCount=info.mapped.toLocaleString(locale)+(filter.enabled || info.searchActive ? ' / '+info.mappedTotal.toLocaleString(locale) : '');
+    const imageText=info.mapped===1&&!filter.enabled&&!info.searchActive ? tr('{count} Bild',{count:imageCount}) : tr('{count} Bilder',{count:imageCount});
     const sourceText=info.roots.length===1 ? tr('{count} Quelle',{count:info.roots.length.toLocaleString(locale)}) : tr('{count} Quellen',{count:info.roots.length.toLocaleString(locale)});
     byId("stats").textContent = `${imageText} · ${sourceText}`;
     byId("empty").hidden = info.mapped > 0;
     byId("notice").textContent = view === "folders" ? (info.stale ? tr("Ordnerkarte aktualisieren, um Änderungen zu übernehmen.") : "") :
       [info.model?.startsWith("demo:") ? tr("FARBDEMO · Gruppierung nach Farbe, ohne semantisches KI-Modell") : "",
        info.pending ? tr('{count} neue/geänderte Bilder: Für die Ähnlichkeitskarte »Kartieren / Aktualisieren« ausführen.',{count:info.pending.toLocaleString(locale)}) : ""].filter(Boolean).join(" · ");
+    if(info.searchActive) byId('notice').textContent=[byId('notice').textContent,tr('Suchfilter aktiv')].filter(Boolean).join(' · ');
     byId("empty").querySelector("p").textContent=view === "folders" ? tr("Fotoordner hinzufügen und mit »Ordner aktualisieren« einlesen. Für diese Ansicht ist kein KI-Modell erforderlich.") : tr("Fotoordner hinzufügen und kartieren. Ähnliche Motive finden ihren Platz nebeneinander.");
     byId("empty").querySelector("h1").innerHTML=filter.enabled ? tr("Keine Bilder<br>im Zeitraum.") : tr("Ein neuer Blick<br>auf deine Bilder.");
     if(filter.enabled) byId("empty").querySelector("p").textContent=tr("Zeitraum erweitern, Bilder ohne Aufnahmezeitpunkt einbeziehen oder Filter deaktivieren.");
+    if(info.searchActive) {
+      byId('empty').querySelector('h1').innerHTML=tr('Keine Suchtreffer<br>in dieser Ansicht.');
+      byId('empty').querySelector('p').textContent=tr('Mindestähnlichkeit verringern, Zeitraum erweitern oder den Suchfilter ausschalten.');
+    }
     if (viewer) viewer.destroy();
     viewer = null;
     if (!info.mapped) return;
@@ -223,7 +232,7 @@ async function reloadAtlas(view=currentView) {
       tileSources:{
         width:info.width, height:info.height, tileSize:256, tileOverlap:0,
         minLevel:0, maxLevel:info.maxLevel,
-        getTileUrl:(level,x,y) => withTimeline(new URL(`tile/${view}/${data.revision}/${level}/${x}/${y}.png?render=${data.renderVersion}`,base),filter,data.datesRevision).href
+        getTileUrl:(level,x,y) => withTimeline(new URL(`tile/${view}/${data.revision}/${level}/${x}/${y}.png?render=${data.renderVersion}`,base),filter,data.datesRevision,searchKey).href
       }
     });
     viewer.addHandler("canvas-click", event => {
@@ -249,6 +258,11 @@ async function reloadAtlas(view=currentView) {
         viewer.viewport.zoomTo(state.zoom,null,true);
       }
       updateMode();loadFolders();
+      if (pendingSearchBounds) {
+        const bounds=pendingSearchBounds;
+        pendingSearchBounds=null;
+        window.focusAtlasBounds(bounds);
+      }
     });
     viewer.addHandler("tile-load-failed", () => {
       byId("notice").textContent = tr("Einige Kacheln konnten nicht geladen werden. Karte aktualisieren oder Quelle prüfen.");
@@ -291,7 +305,7 @@ async function loadFolders() {
   const b=viewer.viewport.getBounds(true);
   const a=viewer.viewport.viewportToImageCoordinates(new OpenSeadragon.Point(b.x,b.y));
   const z=viewer.viewport.viewportToImageCoordinates(new OpenSeadragon.Point(b.x+b.width,b.y+b.height));
-  const endpoint=new URL("folders",base);
+  const endpoint=withTimeline(new URL("folders",base),info.dateFilter);
   const params={x0:a.x/info.nativeScale+info.offsetX,y0:a.y/info.nativeScale+info.offsetY,
     x1:z.x/info.nativeScale+info.offsetX,y1:z.y/info.nativeScale+info.offsetY,
     scale:viewer.viewport.viewportToImageZoom(viewer.viewport.getZoom())*info.nativeScale};
@@ -306,7 +320,7 @@ async function loadFolders() {
       const element=document.createElement("div");
       element.className="folder-region";element.style.borderColor=region.color;
       const label=document.createElement("button");label.className="folder-label";
-      label.textContent=info.dateFilter?.enabled ? region.label : `${region.label} · ${region.count.toLocaleString(locale)}`;
+      label.textContent=info.dateFilter?.enabled || info.searchActive ? region.label : `${region.label} · ${region.count.toLocaleString(locale)}`;
       label.title=region.path;
       label.onclick=()=>{
         const rect=viewer.viewport.imageToViewportRectangle((region.x-info.offsetX)*info.nativeScale,
@@ -377,6 +391,32 @@ function handleAtlasKey(event) {
 // Capture before OpenSeadragon's default handler to avoid double movement.
 document.addEventListener("keydown",handleAtlasKey,true);
 window.panAtlas=panAtlas;
+window.setAtlasSearchFilter = (key,reload=true) => {
+  if(key===searchFilterKey) return;
+  searchFilterKey=key;
+  if(reload) reloadAtlas();
+};
+window.focusAtlasBounds = bounds => {
+  if (!info || bounds.length !== 4 || !bounds.every(Number.isFinite)) return false;
+  const [x0,y0,x1,y1] = bounds;
+  if (x1 <= x0 || y1 <= y0) return false;
+  // Search spans the complete catalogue. Reveal a selected hit even when a
+  // capture-time filter previously hid it; geometry stays unchanged.
+  if (timelineFilter.enabled) {
+    pendingSearchBounds=bounds;
+    timelineFilter.enabled = false;
+    updateTimelineFields();
+    clearTimeout(timelineTimer);
+    bridge?.setTimelineFilter(JSON.stringify(timelineFilter));
+    reloadAtlas();
+    return true;
+  }
+  if (!viewer || !viewer.world.getItemCount()) return false;
+  const rect = viewer.viewport.imageToViewportRectangle((x0-info.offsetX)*info.nativeScale,
+    (y0-info.offsetY)*info.nativeScale,(x1-x0)*info.nativeScale,(y1-y0)*info.nativeScale);
+  viewer.viewport.fitBounds(rect);
+  return true;
+};
 window.handleAtlasKey=handleAtlasKey;
 window.reloadAtlas = reloadAtlas;
 window.setAtlasView=view=>reloadAtlas(view);

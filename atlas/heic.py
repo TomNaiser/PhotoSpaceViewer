@@ -6,7 +6,7 @@ from .i18n import tr
 EXTENSIONS = frozenset({'.heic', '.heif', '.heics', '.heifs', '.hif'})
 PROVIDER_URL = 'https://pypi.org/project/pillow-heif/'
 MISSING_MESSAGE = ('HEIC-Unterstützung fehlt. Installiere bei Bedarf selbst eine passende '
-                   'Erweiterung vom Drittanbieter und starte Bilderatlas neu. '
+                   'Erweiterung vom Drittanbieter und starte PhotoSpaceViewer neu. '
                    'Hinweise unter Hilfe → HEIC-Unterstützung.')
 
 

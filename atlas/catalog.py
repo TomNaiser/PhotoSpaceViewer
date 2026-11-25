@@ -125,7 +125,7 @@ class Catalog:
     def mapped(self):
         return self.db.execute("SELECT id,x,y,width,height FROM images WHERE active=1 AND x IS NOT NULL ORDER BY id")
 
-    def summary(self, view="similarity",date_filter=None):
+    def summary(self, view="similarity",date_filter=None,search_filter=None):
         validate_view(view)
         counts = self.db.execute("""SELECT count(*) AS total,
             sum(CASE WHEN x IS NOT NULL THEN 1 ELSE 0 END) AS mapped,
@@ -138,8 +138,11 @@ class Catalog:
             f"SELECT count(*) FROM {'free_positions' if view=='free' else 'folder_positions'} p JOIN images i ON i.id=p.id WHERE i.active=1").fetchone()[0]
         mapped_total=mapped
         date_filter=date_filter or DateFilter()
-        if date_filter.enabled:
+        if date_filter.enabled or (search_filter is not None and search_filter.enabled):
             condition,params=date_filter.sql()
+            if search_filter is not None:
+                extra,extra_params=search_filter.sql(self.db)
+                condition+=extra;params+=extra_params
             join='' if view=='similarity' else f" JOIN {'free_positions' if view=='free' else 'folder_positions'} p ON p.id=i.id"
             placed=' AND i.x IS NOT NULL' if view=='similarity' else ''
             mapped=self.db.execute(f'SELECT count(*) FROM images i{join} WHERE i.active=1{placed}{condition}',params).fetchone()[0]
@@ -149,9 +152,12 @@ class Catalog:
                 "revision": self.meta(revision_key(view), 0), "model": self.meta("model"),
                 "roots": [str(p) for p in self.roots()]}
 
-    def intersect(self, x0, y0, x1, y1, limit=256, view="similarity",date_filter=None):
+    def intersect(self, x0, y0, x1, y1, limit=256, view="similarity",date_filter=None,search_filter=None):
         validate_view(view)
         condition,dates=(date_filter or DateFilter()).sql()
+        if search_filter is not None:
+            extra,extra_params=search_filter.sql(self.db)
+            condition+=extra;dates+=extra_params
         params=(x0,x1,y0,y1,*dates,limit)
         if view == "free":
             return self.db.execute(f"""SELECT i.*,
@@ -177,8 +183,8 @@ class Catalog:
             WHERE b.x1>=? AND b.x0<=? AND b.y1>=? AND b.y0<=?
             AND i.active=1{condition} ORDER BY i.id LIMIT ?""", params).fetchall()
 
-    def hit(self, x, y, view="similarity",date_filter=None):
-        rows = self.intersect(x, y, x, y, limit=1, view=view,date_filter=date_filter)
+    def hit(self, x, y, view="similarity",date_filter=None,search_filter=None):
+        rows = self.intersect(x, y, x, y, limit=1, view=view,date_filter=date_filter,search_filter=search_filter)
         return rows[0] if rows else None
 
     def regions(self, x0,y0,x1,y1,scale=1,limit=128):

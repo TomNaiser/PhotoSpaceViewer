@@ -44,7 +44,7 @@ def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: 
         progress(tr('Modellgewichte lokal gefunden. Kein Download nötig.'))
         return checkpoint
     if not download:
-        raise RuntimeError(tr('KI-Modell fehlt lokal. Zuerst »KI-Modell bereitstellen« ausführen (einmaliger Download für alle Projekte).'))
+        raise RuntimeError(tr('Bildmodell fehlt lokal. Zuerst »Bildmodell herunterladen« wählen (einmalig für alle Projekte).'))
     options = dict(revision=MODEL_REVISION, cache_dir=str(shared))
 
     from tqdm import tqdm

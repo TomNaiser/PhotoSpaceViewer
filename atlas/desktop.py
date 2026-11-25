@@ -17,7 +17,7 @@ from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngin
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QComboBox, QDockWidget,QDoubleSpinBox,QFormLayout,QSpinBox,QFileDialog, QHBoxLayout, QLabel,QLineEdit,
     QListWidget, QMainWindow, QMenu, QMessageBox, QPlainTextEdit, QProgressBar,
-    QPushButton, QSizePolicy, QSplitter, QVBoxLayout, QWidget)
+    QPushButton, QSizePolicy, QSplitter, QVBoxLayout, QWidget, QScrollArea, QToolButton)
 
 from . import __author__, __version__
 from .catalog import Catalog
@@ -36,6 +36,9 @@ from .exif_dialog import ExifDialog
 from .location_map import LocationMapDialog
 from . import heic
 from . import i18n
+from . import text_search
+from .text_search_ui import TextSearchDock
+from .text_process import TextEncoderProcess
 
 
 def open_original(path):
@@ -151,7 +154,7 @@ class Events(QObject):
 class Window(QMainWindow):
     def __init__(self, project=None):
         super().__init__()
-        self.setWindowTitle(tr('Bilderatlas · lokale Bilderkarte'))
+        self.setWindowTitle(tr('PhotoSpaceViewer · lokale Bilderkarte'))
         self.resize(1420, 900)
         self.project = None
         self.server = None
@@ -174,6 +177,7 @@ class Window(QMainWindow):
         self.location_dialog=None
         self.metadata_dialog_request=0
         self.encoder_cache = None
+        self.text_encoder_cache = None
         self.view_mode = "similarity"
         self.recent_projects = RecentProjects()
         self.job_started = None
@@ -197,10 +201,13 @@ class Window(QMainWindow):
         self.web.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
 
         side = QWidget()
-        self.sidebar = side
+        self.sidebar = QScrollArea()
+        self.sidebar.setWidgetResizable(True)
+        self.sidebar.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.sidebar.setWidget(side)
         layout = QVBoxLayout(side)
         layout.setContentsMargins(20, 22, 20, 20)
-        title = QLabel("BILDERATLAS")
+        title = QLabel("PhotoSpaceViewer")
         title.setObjectName("title")
         layout.addWidget(title)
         layout.addWidget(QLabel(tr('Deine Bilder. Dein Kartenraum.')))
@@ -222,37 +229,81 @@ class Window(QMainWindow):
         layout.addSpacing(18)
         layout.addWidget(QLabel(tr('FOTOORDNER')))
         self.roots_list = QListWidget()
-        self.roots_list.setMaximumHeight(170)
+        self.roots_list.setMinimumHeight(65)
+        self.roots_list.setMaximumHeight(100)
         layout.addWidget(self.roots_list)
         self.add_button = QPushButton(tr('+ Ordner hinzufügen …'))
         self.add_button.clicked.connect(self.add_root)
         layout.addWidget(self.add_button)
         layout.addSpacing(18)
-        layout.addWidget(QLabel(tr('GRUPPIERUNG')))
-        self.model = QComboBox()
-        self.model.addItem(tr('SigLIP 2 · KI-Semantik'), "siglip")
-        self.model.addItem(tr('Farbdemo · ohne KI'), "color")
-        layout.addWidget(self.model)
-        self.device = QComboBox()
-        self.device.addItem(tr('Automatische Gerätewahl'), "auto")
-        self.device.addItem(tr('Nur Prozessor'), "cpu")
-        self.device.setToolTip(tr('Automatisch: verwendet wenn möglich die Grafikkarte, sonst den Prozessor.'))
-        layout.addWidget(self.device)
-        self.download_button = QPushButton(tr('KI-Modell bereitstellen (einmalig) …'))
+        self.mapping_title = QLabel(tr('BILDER ANORDNEN'))
+        self.mapping_title.setObjectName('section-title')
+        layout.addWidget(self.mapping_title)
+        self.analysis_help = QLabel(tr('Neue und geänderte Bilder analysieren und auf der Karte anordnen.'))
+        self.analysis_help.setWordWrap(True)
+        layout.addWidget(self.analysis_help)
+        self.image_model_status = QLabel()
+        self.image_model_status.setWordWrap(True)
+        layout.addWidget(self.image_model_status)
+        self.download_button = QPushButton(tr('Bildmodell herunterladen …'))
+        self.download_button.setObjectName('primary')
         self.download_button.setToolTip(tr('Lädt das Bildmodell einmalig für alle Projekte. Bilder bleiben lokal.'))
         self.download_button.clicked.connect(lambda: self.start_job("download"))
         layout.addWidget(self.download_button)
-        self.update_button = QPushButton(tr('Kartieren / Aktualisieren'))
+        self.update_button = QPushButton(tr('Bilderkarte aktualisieren'))
         self.update_button.setObjectName("primary")
+        self.update_button.setToolTip(tr('Neue und geänderte Bilder analysieren und auf der Karte anordnen.'))
         self.update_button.clicked.connect(lambda: self.start_job("update"))
         layout.addWidget(self.update_button)
-        self.rebuild_button = QPushButton(tr('Neu anordnen …'))
+        self.analysis_options_toggle = QToolButton()
+        self.analysis_options_toggle.setText(tr('Bildanalyse-Einstellungen'))
+        self.analysis_options_toggle.setCheckable(True)
+        self.analysis_options_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.analysis_options_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        layout.addWidget(self.analysis_options_toggle)
+        self.analysis_options = QWidget()
+        options = QVBoxLayout(self.analysis_options)
+        options.setContentsMargins(0, 4, 0, 4)
+        options.addWidget(QLabel(tr('Bilder vergleichen nach')))
+        self.model = QComboBox()
+        self.model.addItem(tr('Bildinhalt (KI)'), "siglip")
+        self.model.addItem(tr('Farben (Demo)'), "color")
+        options.addWidget(self.model)
+        options.addWidget(QLabel(tr('Berechnung')))
+        self.device = QComboBox()
+        self.device.addItem(tr('Automatisch (GPU / CPU)'), "auto")
+        self.device.addItem(tr('Nur Prozessor'), "cpu")
+        self.device.setToolTip(tr('Automatisch: verwendet wenn möglich die Grafikkarte, sonst den Prozessor.'))
+        options.addWidget(self.device)
+        self.rebuild_button = QPushButton(tr('Karte neu anordnen …'))
         self.rebuild_button.setToolTip(tr('Ähnlichkeitskarten aus gespeicherten Merkmalen neu berechnen; keine erneute Bildanalyse und kein Modellladen.'))
         self.rebuild_button.clicked.connect(self.rebuild)
-        layout.addWidget(self.rebuild_button)
+        options.addWidget(self.rebuild_button)
+        layout.addWidget(self.analysis_options)
+        self.analysis_options.hide()
+        self.analysis_options_toggle.toggled.connect(self.analysis_options.setVisible)
+        self.analysis_options_toggle.toggled.connect(lambda checked: self.analysis_options_toggle.setArrowType(
+            Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow))
+        layout.addSpacing(14)
+        search_title = QLabel(tr('BILDER SUCHEN'))
+        search_title.setObjectName('section-title')
+        layout.addWidget(search_title)
+        search_help = QLabel(tr('Beschreibe ein Motiv – auf Deutsch oder Englisch.'))
+        search_help.setWordWrap(True)
+        layout.addWidget(search_help)
+        self.search_dock = TextSearchDock(self)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.search_dock)
+        self.search_dock.hide()
+        # The phrase belongs beside the daily actions, not in a hidden panel.
+        layout.addWidget(self.search_dock.sidebar_status)
+        layout.addWidget(self.search_dock.query)
+        layout.addWidget(self.search_dock.search)
+        layout.addWidget(self.search_dock.setup_shortcut)
+        layout.addSpacing(12)
         self.cancel_button = QPushButton(tr('Abbrechen'))
         self.cancel_button.clicked.connect(self.cancel)
         self.cancel_button.setEnabled(False)
+        self.cancel_button.hide()
         layout.addWidget(self.cancel_button)
         self.phase_label = QLabel(tr('Fortschritt'))
         self.phase_label.setWordWrap(True)
@@ -263,9 +314,11 @@ class Window(QMainWindow):
         self.progress.setTextVisible(True)
         self.progress.setFormat(tr('Bereit'))
         self.progress.setFixedHeight(22)
+        self.progress.hide()
         layout.addWidget(self.progress)
         self.progress_details = QLabel("")
         self.progress_details.setWordWrap(True)
+        self.progress_details.hide()
         layout.addWidget(self.progress_details)
         self.status = QLabel(tr('Projekt auswählen, dann Fotoordner ergänzen.'))
         self.status.setWordWrap(True)
@@ -273,7 +326,20 @@ class Window(QMainWindow):
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(300)
-        layout.addWidget(self.log, 1)
+        self.log.setMinimumHeight(90)
+        self.log.setMaximumHeight(140)
+        self.log_toggle = QToolButton()
+        self.log_toggle.setText(tr('Aktivitätsverlauf'))
+        self.log_toggle.setCheckable(True)
+        self.log_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.log_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.log_toggle.toggled.connect(self.log.setVisible)
+        self.log_toggle.toggled.connect(lambda checked: self.log_toggle.setArrowType(
+            Qt.ArrowType.DownArrow if checked else Qt.ArrowType.RightArrow))
+        layout.addWidget(self.log_toggle)
+        layout.addWidget(self.log)
+        self.log.hide()
+        layout.addStretch(1)
         note = QLabel(tr('Alles lokal. Originale bleiben unverändert.\n\nNahe Bilder sind ähnlich. Abstände zwischen weit entfernten Gruppen sind keine verlässliche Skala.'))
         self.note = note
         note.setWordWrap(True)
@@ -281,11 +347,11 @@ class Window(QMainWindow):
         layout.addWidget(note)
         splitter = QSplitter()
         self.splitter = splitter
-        splitter.addWidget(side)
+        splitter.addWidget(self.sidebar)
         splitter.addWidget(self.web)
         splitter.setSizes([310, 1110])
-        side.setMinimumWidth(270)
-        side.setMaximumWidth(400)
+        self.sidebar.setMinimumWidth(300)
+        self.sidebar.setMaximumWidth(420)
         self.setCentralWidget(splitter)
         toolbar = self.addToolBar(tr('Ansicht'))
         self.view_toolbar = toolbar
@@ -327,6 +393,11 @@ class Window(QMainWindow):
         self.timeline_toggle.setToolTip(tr('Bilder nach ihrem Aufnahmezeitpunkt eingrenzen.'))
         self.timeline_toggle.clicked.connect(lambda: self.page.runJavaScript('window.toggleAtlasTimeline && window.toggleAtlasTimeline()'))
         filter_row.addWidget(self.timeline_toggle)
+        self.search_toggle = QPushButton(tr('Suchtreffer'))
+        self.search_toggle.setCheckable(True)
+        self.search_toggle.toggled.connect(self.search_dock.setVisible)
+        self.search_dock.visibilityChanged.connect(self.search_toggle.setChecked)
+        filter_row.addWidget(self.search_toggle)
         settings_row=toolbar_group(tr('Einstellungen'))
         self.expert_dock=QDockWidget(tr('Karteneinstellungen'),self)
         self.expert_dock.setAllowedAreas(Qt.DockWidgetArea.RightDockWidgetArea|Qt.DockWidgetArea.LeftDockWidgetArea)
@@ -400,8 +471,10 @@ class Window(QMainWindow):
         help_menu = self.menuBar().addMenu(tr('Hilfe'))
         self.heic_action = help_menu.addAction(tr('HEIC-Unterstützung …'))
         self.heic_action.triggered.connect(self.show_heic_help)
+        self.text_search_action = help_menu.addAction(tr('Textsuche installieren …'))
+        self.text_search_action.triggered.connect(self.search_dock.show_installation)
         help_menu.addSeparator()
-        self.about_action = help_menu.addAction(tr('Über Bilderatlas …'))
+        self.about_action = help_menu.addAction(tr('Über PhotoSpaceViewer …'))
         self.about_action.triggered.connect(self.show_about)
         language_menu = self.menuBar().addMenu(tr('Sprache / Language'))
         self.language_group = QActionGroup(self)
@@ -420,20 +493,27 @@ class Window(QMainWindow):
             QLabel#note { color:#8fa1b3; font-size:11px; }
             QLabel#toolbar-group-title { color:#9cb0bf; font-size:11px; }
             QLabel#settings-section-title { color:#72d9bf; font-weight:600; padding-top:12px; padding-bottom:5px; }
+            QLabel#section-title { color:#72d9bf; font-weight:600; }
+            QScrollArea { border:0; }
+            QToolButton { border:0; padding:5px 0; text-align:left; color:#9cb0bf; }
             QToolBar { border:0; border-bottom:1px solid #334454; spacing:0; }
             QPushButton { background:#263747; border:1px solid #394c5f; border-radius:5px; padding:9px 7px; }
             QPushButton:hover { background:#334a5d; } QPushButton:disabled { color:#677789; background:#1c2935; }
             QPushButton:checked { border-color:#72d9bf; color:#72d9bf; background:#213e42; }
             QPushButton#primary { background:#6ad3b6; color:#10241e; font-weight:600; border:0; }
-            QComboBox,QListWidget,QPlainTextEdit { background:#111b25; border:1px solid #334454; border-radius:4px; padding:7px; }
+            QPushButton#primary:disabled { background:#1c2935; color:#677789; border:1px solid #334454; }
+            QComboBox,QListWidget,QPlainTextEdit,QLineEdit { background:#111b25; border:1px solid #334454; border-radius:4px; padding:7px; }
+            QLineEdit:focus { border-color:#72d9bf; }
             QComboBox { min-height:22px; } QProgressBar { border:0; background:#273b49; } QProgressBar::chunk { background:#72d9bf; }
             QSplitter::handle { background:#2a3c4b; width:1px; }
         """)
         self.page.setHtml(tr("<body style='background:#101720;color:#dfe8f0;font:20px Segoe UI;padding:100px'><h1>Bilder neu entdecken.</h1><p>Links ein Projekt anlegen oder öffnen.</p></body>"))
-        self.model.currentIndexChanged.connect(self.refresh_model_state)
-        self.device.currentIndexChanged.connect(self.refresh_model_state)
+        self.model.currentIndexChanged.connect(self.refresh_view_controls)
+        self.device.currentIndexChanged.connect(self.refresh_view_controls)
         if project is not None:
             self.load_project(project)
+        else:
+            self.refresh_view_controls()
 
     def choose_language(self, code):
         try:
@@ -449,13 +529,14 @@ class Window(QMainWindow):
         def license_link(filename, label):
             url = QUrl.fromLocalFile(str(vendor / filename)).toString()
             return f'<a href="{url}" style="color:#73d7bb">{label}</a>'
-        QMessageBox.about(self, tr('Über Bilderatlas'),
-            tr('<h2>Bilderatlas</h2><p>Version {p0}<br>Autor: {p1}</p><p>© 2026 Thomas Naiser · ', p0=(__version__), p1=(__author__))
-            + license_link("BILDERATLAS_LICENSE.txt", tr('MIT-Lizenz für den eigenen Anwendungscode')) + "</p>"
+        QMessageBox.about(self, tr('Über PhotoSpaceViewer'),
+            tr('<h2>PhotoSpaceViewer</h2><p>Version {p0}<br>Autor: {p1}</p><p>© 2026 Thomas Naiser · ', p0=(__version__), p1=(__author__))
+            + license_link("PHOTOSPACEVIEWER_LICENSE.txt", tr('MIT-Lizenz für den eigenen Anwendungscode')) + "</p>"
             +
             tr('<p>Deine Bilder als erkundbare Karte – nach Ähnlichkeit oder Ordnerstruktur.</p><p>Bildanalyse und Speicherung erfolgen lokal. Originale bleiben unverändert.<br>Nur die optionale Straßenkarte benötigt Internetzugriff.</p><p><b>Verwendete Komponenten · Lizenztexte</b><br>')
             + license_link("OPEN_SEADRAGON_LICENSE.txt", "OpenSeadragon · BSD-3-Clause") + "<br>"
             + license_link("LEAFLET_LICENSE.txt", "Leaflet · BSD-2-Clause") + "<br>"
+            + license_link("TEXT_SEARCH_LICENSE.txt", tr('Optionale Textsuche · SigLIP 2 / Transformers / Tokenizers · Apache-2.0')) + "<br>"
             + license_link("LGPL-3.0-only.txt", tr('Qt / PySide6 und Qt WebChannel · LGPL-3.0'))
             + tr('<br>HEIC-Unterstützung: optional · separat vom Drittanbieter')
             + tr('<br>Bildmodell: SigLIP 2 · Apache-2.0<br>Straßenkarte: © OpenStreetMap-Mitwirkende · ODbL</p>'))
@@ -466,7 +547,7 @@ class Window(QMainWindow):
         box.setTextFormat(Qt.TextFormat.PlainText)
         box.setText(tr('HEIC-Unterstützung ist verfügbar.') if heic.available() else tr('HEIC-Unterstützung ist nicht verfügbar.'))
         box.setInformativeText(
-            tr('Für HEIC-/HEIF-Fotos wird eine zusätzliche Erweiterung benötigt. Du beziehst und installierst sie selbst direkt beim Drittanbieter. Bilderatlas liefert keinen Decoder mit und lädt keinen herunter.\n\nBeachte die Lizenz- und Installationshinweise des Anbieters. Installiere die Erweiterung in derselben Python-Umgebung wie Bilderatlas und starte die Anwendung anschließend neu.\n\nOhne Erweiterung werden neue HEIC-Dateien übersprungen. Andere Bildformate sowie bereits gespeicherte Karten und Vorschaubilder bleiben nutzbar.'))
+            tr('Für HEIC-/HEIF-Fotos wird eine zusätzliche Erweiterung benötigt. Du beziehst und installierst sie selbst direkt beim Drittanbieter. PhotoSpaceViewer liefert keinen Decoder mit und lädt keinen herunter.\n\nBeachte die Lizenz- und Installationshinweise des Anbieters. Installiere die Erweiterung in derselben Python-Umgebung wie PhotoSpaceViewer und starte die Anwendung anschließend neu.\n\nOhne Erweiterung werden neue HEIC-Dateien übersprungen. Andere Bildformate sowie bereits gespeicherte Karten und Vorschaubilder bleiben nutzbar.'))
         provider = box.addButton(tr('Anbieterseite öffnen'), QMessageBox.ButtonRole.ActionRole)
         close = box.addButton(tr('Schließen'), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(close)
@@ -482,12 +563,14 @@ class Window(QMainWindow):
                 "toolbar": not self.view_toolbar.isHidden(),
                 "menubar": not self.menuBar().isHidden(),
                 "expert": not self.expert_dock.isHidden(),
+                "search": not self.search_dock.isHidden(),
                 "sizes": self.splitter.sizes(),
             }
             self.sidebar.hide()
             self.view_toolbar.hide()
             self.menuBar().hide()
             self.expert_dock.hide()
+            self.search_dock.hide()
             self.showFullScreen()
         elif self.fullscreen_state is not None:
             saved = self.fullscreen_state
@@ -500,6 +583,7 @@ class Window(QMainWindow):
             self.view_toolbar.setVisible(saved["toolbar"])
             self.menuBar().setVisible(saved["menubar"])
             self.expert_dock.setVisible(saved["expert"])
+            self.search_dock.setVisible(saved["search"])
             self.splitter.setSizes(saved["sizes"])
         self.exit_fullscreen_action.setEnabled(enabled)
         self.bridge.fullscreenChanged.emit(enabled)
@@ -518,7 +602,7 @@ class Window(QMainWindow):
     def choose_project(self):
         if self.busy():
             return
-        file, _ = QFileDialog.getOpenFileName(self, tr('Gespeichertes Projekt öffnen'), filter="Bilderatlas (atlas.sqlite)")
+        file, _ = QFileDialog.getOpenFileName(self, tr('Gespeichertes Projekt öffnen'), filter="PhotoSpaceViewer (atlas.sqlite)")
         if file:
             self.load_project(Path(file).parent)
 
@@ -571,6 +655,9 @@ class Window(QMainWindow):
             self.server.close()
         self.server = new_server
         self.project = Path(path).resolve()
+        if hasattr(self, 'search_dock'):
+            self.search_dock.clear_results(refresh_atlas=False)
+            self.search_dock.refresh()
         if hasattr(self,'metadata_menu') and self.metadata_menu is not None:
             self.metadata_menu.close()
         if hasattr(self,'exif_dialog') and self.exif_dialog is not None:
@@ -616,18 +703,29 @@ class Window(QMainWindow):
             return
         self.start_job("parameters")
 
-    def refresh_view_controls(self):
+    def refresh_view_controls(self, *_):
         # The controller test harness has no native toolbar widgets.
         if not hasattr(self,"view_buttons"):
             return
+        self.search_dock.refresh()
+        working = self.busy()
+        for widget in (self.cancel_button, self.phase_label, self.progress, self.progress_details):
+            widget.setVisible(working)
         for mode,button in self.view_buttons.items():
             button.setChecked(mode == self.view_mode)
             button.setEnabled(not self.busy())
         folders = self.view_mode == "folders"
+        self.analysis_options_toggle.setVisible(not folders)
+        self.analysis_options.setVisible(not folders and self.analysis_options_toggle.isChecked())
         self.timeline_toggle.setEnabled(self.project is not None)
         for widget in (self.model,self.device,self.download_button,self.rebuild_button):
             widget.setEnabled(not folders and not self.busy())
-        self.update_button.setText(tr('Ordner aktualisieren') if folders else tr('Kartieren / Aktualisieren'))
+        self.update_button.setText(tr('Ordner aktualisieren') if folders else tr('Bilderkarte aktualisieren'))
+        self.mapping_title.setText(tr('ORDNERKARTE') if folders else tr('BILDER ANORDNEN'))
+        self.analysis_help.setText(tr('Die Bildübersicht an die aktuellen Fotoordner anpassen.') if folders else
+            tr('Neue und geänderte Bilder analysieren und auf der Karte anordnen.'))
+        image_ready = self.refresh_model_state()
+        self.update_button.setEnabled(not working and self.project is not None and image_ready)
         self.expert_dock.widget().setEnabled(not folders and not self.busy() and self.project is not None)
         self.note.setText(tr('Alles lokal. Originale bleiben unverändert.\n\nOrdnerflächen richten sich nach der Bildanzahl. Ordnernamen anklicken, um hinein zu zoomen.') if folders else
             tr('Alles lokal. Originale bleiben unverändert.\n\nNahe Bilder sind ähnlich. Abstände zwischen weit entfernten Gruppen sind keine verlässliche Skala.'))
@@ -653,15 +751,25 @@ class Window(QMainWindow):
             self.page.runJavaScript(f"window.setAtlasView && window.setAtlasView({json.dumps(mode)})")
 
     def refresh_model_state(self, *_):
-        if self.encoder_cache and self.encoder_cache[:2] == ("siglip", self.device.currentData()):
-            self.download_button.setText(tr('KI-Modell bereit · geladen'))
-            self.download_button.setToolTip(tr('Das Modell bleibt beim Projektwechsel geladen. Direkt kartieren oder aktualisieren.'))
-        elif weights_available(self.project / "models" if self.project else None):
-            self.download_button.setText(tr('KI-Modell vorhanden · lokal'))
-            self.download_button.setToolTip(tr('Kein Download nötig. Beim Kartieren wird das lokale Modell automatisch initialisiert.'))
+        loaded = bool(self.encoder_cache and self.encoder_cache[:2] == ("siglip", self.device.currentData()))
+        ready = loaded or weights_available(self.project / "models" if self.project else None)
+        color = self.model.currentData() == 'color'
+        folders = self.view_mode == 'folders'
+        self.download_button.setText(tr('Bildmodell herunterladen …'))
+        if folders:
+            message = tr('Für die Ordnerkarte ist keine KI nötig.')
+        elif color:
+            message = tr('Farbdemo aktiv · vergleicht nur Bildfarben.')
+        elif loaded:
+            message = tr('Bildanalyse bereit.')
+        elif ready:
+            message = tr('Bildanalyse verfügbar · startet beim Aktualisieren.')
         else:
-            self.download_button.setText(tr('KI-Modell bereitstellen (einmalig) …'))
-            self.download_button.setToolTip(tr('Einmaliger Download für alle Projekte. Danach offline verwendbar.'))
+            message = tr('Für die Bildanalyse zuerst das Bildmodell herunterladen.')
+        if hasattr(self, 'image_model_status'):
+            self.image_model_status.setText(message)
+            self.download_button.setVisible(not ready and not color and not folders)
+        return ready or color or folders
 
     def get_encoder(self, mode, device, download=False):
         if mode == "color":
@@ -675,6 +783,36 @@ class Window(QMainWindow):
             metrics=self.events.metrics.emit)
         self.encoder_cache = ("siglip", device, encoder)
         return encoder
+
+    def get_text_encoder(self, device, download=False):
+        if (self.text_encoder_cache and self.text_encoder_cache[0] == device and
+                getattr(self.text_encoder_cache[1], 'alive', True)):
+            return self.text_encoder_cache[1]
+        if self.text_encoder_cache and hasattr(self.text_encoder_cache[1], 'close'):
+            self.text_encoder_cache[1].close()
+        encoder = TextEncoderProcess(download=download, device=device,
+            progress=self.events.progress.emit, cancel=self.cancel_event.is_set,
+            metrics=self.events.metrics.emit)
+        self.text_encoder_cache = (device, encoder)
+        return encoder
+
+    def focus_search_result(self, image_id):
+        if self.project is None or self.busy():
+            return
+        table = {'similarity': 'bounds', 'free': 'free_bounds', 'folders': 'folder_bounds'}[self.view_mode]
+        with Catalog(self.project, readonly=True) as catalog:
+            row = catalog.db.execute(f'SELECT b.x0,b.y0,b.x1,b.y1 FROM {table} b JOIN images i ON i.id=b.id WHERE b.id=? AND i.active=1', (image_id,)).fetchone()
+        if row:
+            self.page.runJavaScript('window.focusAtlasBounds && window.focusAtlasBounds(' + json.dumps(list(row)) + ')')
+        else:
+            self.status.setText(tr('Dieses Bild ist in der aktuellen Ansicht noch nicht angeordnet.'))
+
+    def apply_search_filter(self, score_set, threshold, enabled, reload=True):
+        if self.server is None:
+            return
+        key = self.server.search_scores.filter(score_set, threshold).request_key if enabled else None
+        self.page.runJavaScript('window.setAtlasSearchFilter && window.setAtlasSearchFilter(' +
+            json.dumps(key) + ',' + ('true' if reload else 'false') + ')')
 
     def add_root(self):
         if self.project is None:
@@ -698,9 +836,16 @@ class Window(QMainWindow):
             self.start_job("rebuild")
 
     def start_job(self, kind):
-        if self.project is None or self.busy():
+        if (self.project is None and kind != 'text_download') or self.busy():
             return
+        if kind == 'text_search':
+            try:
+                text_search.validate_query(self.search_dock.query.text())
+            except ValueError as error:
+                self.status.setText(str(error))
+                return
         self.cancel_event.clear()
+        self.active_job = kind
         self.job_started = self.phase_started = time.monotonic()
         self.current_progress = PhaseProgress("preparing", tr('Vorbereitung'), unit="")
         self.progress_timer.start()
@@ -715,10 +860,24 @@ class Window(QMainWindow):
             button.setEnabled(False)
         selected_view = self.view_mode
         requested_settings={key:field.value() for key,field in self.expert_fields.items()}
+        query = self.search_dock.query.text()
 
         def work():
             try:
-                if kind=='dates':
+                if kind == 'text_download':
+                    encoder = self.get_text_encoder(device, download=True)
+                    result = {'message': tr('Textsuche bereit. Suchphrase links unter »Bilder suchen« eingeben.')}
+                elif kind == 'text_search':
+                    with Catalog(project, readonly=True) as catalog:
+                        if not catalog.db.execute('SELECT 1 FROM images WHERE active=1 AND model=? AND vector IS NOT NULL LIMIT 1', (text_search.MODEL_KEY,)).fetchone():
+                            raise ValueError(tr('Keine passenden SigLIP-2-Bildmerkmale vorhanden. Zuerst mit KI-Semantik kartieren.'))
+                    encoder = self.get_text_encoder(device)
+                    found = text_search.search(project, encoder, query,
+                        cancel=self.cancel_event.is_set, metrics=self.events.metrics.emit, collect_scores=True)
+                    found['score_set'] = self.server.search_scores.put(found.pop('scores'))
+                    result = {'search': found,
+                        'message': tr('Textsuche abgeschlossen')}
+                elif kind=='dates':
                     result=prepare_dates(project,self.cancel_event.is_set,self.events.progress.emit,self.events.metrics.emit)
                 elif kind in ("free_layout","parameters","rebuild"):
                     result=prepare_free_view(project,self.cancel_event.is_set,self.events.progress.emit,
@@ -732,7 +891,7 @@ class Window(QMainWindow):
                         self.events.progress.emit,self.events.metrics.emit)
                 elif kind == "download":
                     encoder = self.get_encoder("siglip", device, download=True)
-                    result = {"message": tr('Modell bereit · {p0}', p0=(encoder.device))}
+                    result = {"message": tr('Bildanalyse bereit. Jetzt »Bilderkarte aktualisieren« wählen.')}
                 else:
                     if self.cancel_event.is_set():
                         result = {"cancelled": True}
@@ -803,6 +962,10 @@ class Window(QMainWindow):
             button.setEnabled(True)
         self.cancel_button.setEnabled(False)
         result = json.loads(payload) if payload else {}
+        if 'search' in result:
+            self.search_dock.show_results(result['search'])
+        elif 'scan' in result or 'encoded' in result:
+            self.search_dock.clear_results(refresh_atlas=False)
         if error or result.get("cancelled"):
             percent = self.current_progress.percent if self.current_progress else 0
             self.on_metrics(PhaseProgress("stopped", tr('Fehler') if error else tr('Abgebrochen'), percent or 0, 100, ""))
@@ -823,8 +986,12 @@ class Window(QMainWindow):
         # A finished signal can arrive before the worker's final return. Delay
         # the enabled-state refresh so view buttons cannot remain disabled.
         QTimer.singleShot(50,self.refresh_view_controls)
-        self.page.runJavaScript(f"window.setAtlasView && window.setAtlasView({json.dumps(self.view_mode)})")
-        self.web.setFocus(Qt.FocusReason.OtherFocusReason)
+        if self.active_job not in ('text_search', 'text_download'):
+            self.page.runJavaScript(f"window.setAtlasView && window.setAtlasView({json.dumps(self.view_mode)})")
+        if self.active_job in ('text_search', 'text_download') and not error:
+            self.search_dock.query.setFocus(Qt.FocusReason.OtherFocusReason)
+        else:
+            self.web.setFocus(Qt.FocusReason.OtherFocusReason)
         if self.closing:
             QTimer.singleShot(100, self.close)
 
@@ -976,6 +1143,8 @@ class Window(QMainWindow):
             self.location_dialog.close()
         self.metadata_closed=True
         self.metadata_pool.shutdown(wait=False,cancel_futures=True)
+        if self.text_encoder_cache and hasattr(self.text_encoder_cache[1], 'close'):
+            self.text_encoder_cache[1].close()
         event.accept()
 
 
@@ -983,7 +1152,7 @@ def launch(project=None):
     i18n.initialize()
     app = QApplication.instance() or QApplication([])
     i18n.configure_qt(app)
-    app.setApplicationName("Bilderatlas")
+    app.setApplicationName("PhotoSpaceViewer")
     window = Window(project)
     window.show()
     return app.exec()

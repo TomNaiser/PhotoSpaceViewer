@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 from .catalog import Catalog, validate_view
 from .tiles import TileRenderer, manifest
 from .timeline import DateFilter,date_summary
+from .search_filter import SearchScoreCache
 from .i18n import javascript as translation_script
 from .web_assets import read_asset
 
@@ -28,6 +29,7 @@ class MapServer:
 
     def __init__(self, project):
         self.project = Path(project)
+        self.search_scores = SearchScoreCache()
         self.token = secrets.token_urlsafe(32)
         self.renderer = TileRenderer(project)
         self.slots = threading.BoundedSemaphore(4)
@@ -65,7 +67,7 @@ class MapServer:
                         params=parse_qs(parsed.query)
                         view = validate_view(params.get("view",["similarity"])[0])
                         with Catalog(owner.project, readonly=True) as catalog:
-                            self.respond(200, json.dumps(manifest(catalog,view,DateFilter.from_query(params))).encode())
+                            self.respond(200, json.dumps(manifest(catalog,view,DateFilter.from_query(params),owner.search_scores.from_query(params))).encode())
                     elif route == 'timeline':
                         with Catalog(owner.project,readonly=True) as catalog:
                             self.respond(200,json.dumps(date_summary(catalog)).encode())
@@ -76,11 +78,12 @@ class MapServer:
                         if not math.isfinite(x) or not math.isfinite(y):
                             raise ValueError(tr('Koordinaten'))
                         with Catalog(owner.project, readonly=True) as catalog:
-                            row = catalog.hit(x, y,view,DateFilter.from_query(params))
+                            row = catalog.hit(x, y,view,DateFilter.from_query(params),owner.search_scores.from_query(params))
                             hit = {"id": row["id"], "path": row["path"]} if row else None
                             self.respond(200, json.dumps(hit).encode())
                     elif route == "folders":
                         params = parse_qs(parsed.query)
+                        owner.search_scores.from_query(params)
                         values = [float(params[k][0]) for k in ("x0","y0","x1","y1","scale")]
                         if not all(math.isfinite(v) for v in values) or values[-1]<=0:
                             raise ValueError(tr('Ungültiger Ausschnitt'))
@@ -99,7 +102,8 @@ class MapServer:
                             self.respond(503, b"{}")
                             return
                         try:
-                            data = owner.renderer.render(revision, level, x, y,view,DateFilter.from_query(parse_qs(parsed.query)))
+                            params = parse_qs(parsed.query)
+                            data = owner.renderer.render(revision, level, x, y,view,DateFilter.from_query(params),owner.search_scores.from_query(params))
                         finally:
                             owner.slots.release()
                         self.respond(200, data, "image/png", cache=True)

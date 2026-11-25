@@ -12,13 +12,20 @@ from pathlib import Path
 
 def main(argv=None):
     initialize()
-    parser = argparse.ArgumentParser(description=tr('Bilderatlas · lokaler KI-Bildraum'))
+    parser = argparse.ArgumentParser(description=tr('PhotoSpaceViewer · lokaler KI-Bildraum'))
     sub = parser.add_subparsers(dest="command")
     gui = sub.add_parser("gui", help=tr('Windows-Oberfläche öffnen'))
     gui.add_argument("--project", type=Path)
     setup = sub.add_parser("setup-model", help=tr('KI-Modell einmalig für alle Projekte bereitstellen'))
     setup.add_argument("--project", type=Path, help=tr('Optional: vorhandene Projektgewichte übernehmen'))
     setup.add_argument("--device", choices=["auto", "cpu"], default="auto")
+    text_setup = sub.add_parser("setup-text-model", help=tr('Optionales Textmodell einmalig bereitstellen'))
+    text_setup.add_argument("--device", choices=["auto", "cpu"], default="auto")
+    search_parser = sub.add_parser("search", help=tr('Gespeicherte Bildmerkmale mit Text durchsuchen'))
+    search_parser.add_argument("--project", type=Path, required=True)
+    search_parser.add_argument("--query", required=True)
+    search_parser.add_argument("--limit", type=int, default=100)
+    search_parser.add_argument("--device", choices=["auto", "cpu"], default="auto")
     index = sub.add_parser("index", help=tr('Fotoordner importieren oder aktualisieren'))
     index.add_argument("--project", type=Path, required=True)
     index.add_argument("--source", action="append", type=Path, default=[])
@@ -40,6 +47,19 @@ def main(argv=None):
         from .pipeline import run
         stop = threading.Event()
         signal.signal(signal.SIGINT, lambda *_: stop.set())
+        if args.command in ('setup-text-model', 'search'):
+            from .text_search import TextEncoder, search, validate_query
+            # Keep JSON search output on stdout and progress on stderr.
+            if args.command == 'search':
+                validate_query(args.query)
+                if not 1 <= args.limit <= 200:
+                    raise ValueError(tr('Die Trefferzahl muss zwischen 1 und 200 liegen.'))
+            encoder = TextEncoder(download=args.command == 'setup-text-model', device=args.device,
+                progress=lambda s: print(s, file=sys.stderr, flush=True), cancel=stop.is_set)
+            if args.command == 'search':
+                result = search(args.project, encoder, args.query, args.limit, stop.is_set)
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
         if args.command == "setup-model":
             if args.project is not None:
                 with Catalog(args.project):
@@ -81,7 +101,7 @@ def main(argv=None):
         if isinstance(error, ModelLoadCancelled):
             print(str(error), file=sys.stderr)
             return 130
-        print(f"Bilderatlas: {error}", file=sys.stderr)
+        print(f"PhotoSpaceViewer: {error}", file=sys.stderr)
         return 1
 
 

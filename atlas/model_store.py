@@ -1,4 +1,4 @@
-"""One local, versioned weight cache shared by every Bilderatlas project."""
+"""One local, versioned weight cache shared by every PhotoSpaceViewer project."""
 from __future__ import annotations
 from .i18n import tr
 

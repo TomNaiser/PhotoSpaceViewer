@@ -33,7 +33,7 @@ def test_missing_model_needs_explicit_download(tmp_path, monkeypatch):
         assert kwargs["local_files_only"]
         raise LocalEntryNotFoundError("Missing test weights")
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
-    with pytest.raises(RuntimeError, match="KI-Modell bereitstellen"):
+    with pytest.raises(RuntimeError, match="Bildmodell herunterladen"):
         resolve_checkpoint(tmp_path)
 
 

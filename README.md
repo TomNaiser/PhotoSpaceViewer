@@ -1,16 +1,31 @@
-# Bilderatlas
+# PhotoSpaceViewer
+
+Früher Bilderatlas. Der neue Name gilt in beiden Oberflächensprachen.
+Bestehende Projekte, lokale Modelle und Einstellungen werden weiterverwendet.
 
 Ein lokaler Bildbetrachter für Windows mit vergrößerbarer Ähnlichkeitskarte. Neue Implementierung neben dem unveränderten Referenzprototyp: **SigLIP 2 → Landmark-UMAP/ANN → SQLite-Raumindex → gekachelter OpenSeadragon-Viewer**.
 
 ## Jetzt starten
 
-Doppelklick auf **`Start-Bilderatlas.cmd`**. Die Projektumgebung ist auf diesem Rechner eingerichtet.
+Doppelklick auf **`Start-PhotoSpaceViewer.cmd`**. Die Projektumgebung ist auf diesem Rechner eingerichtet.
 
 1. „Neues Projekt“ wählen: ein Speicherordner außerhalb der Fotoquellen.
 2. Einen oder mehrere Fotoordner hinzufügen. Unterordner werden automatisch berücksichtigt.
-3. „KI-Modell bereitstellen“ einmalig für alle Projekte ausführen, danach „Kartieren / Aktualisieren“. Bei „KI-Modell vorhanden · lokal“ kannst du direkt kartieren.
+3. Unter **„Bilder anordnen“** auf **„Bilderkarte aktualisieren“** klicken. Falls das Bildmodell noch fehlt, zuerst **„Bildmodell herunterladen“** wählen; es gilt einmalig für alle Projekte. Modellwahl und Prozessor/Grafikkarte stehen unter **„Bildanalyse-Einstellungen“**.
 4. Mausrad vergrößert und verkleinert, Ziehen verschiebt. Übersichtskarte und Pos1 bringen Orientierung. Klick öffnet das Original in der Windows-Standardanzeige. Rechtsklick bietet Explorer-Auswahl und Pfadkopie.
-5. Für zusätzliche Bilder weitere Ordner ergänzen und aktualisieren. Vorhandene Positionen bleiben stabil. „Neu anordnen“ berechnet bewusst eine neue Karte.
+5. Für zusätzliche Bilder weitere Ordner ergänzen und aktualisieren. Vorhandene Positionen bleiben stabil. **„Karte neu anordnen“** unter **„Bildanalyse-Einstellungen“** berechnet bewusst eine neue Karte.
+
+**Ein Motiv suchen:** Links unter **„Bilder suchen“** eine deutsche oder englische
+Suchphrase eingeben und **„Bilder suchen“** oder Enter drücken. Die Trefferliste
+öffnet sich rechts. Falls nötig führt **„Textsuche einrichten“** zur optionalen
+Installation und Modellbereitstellung. Bildanalyse und Textsuche haben getrennte,
+ausdrücklich bezeichnete Zustandsanzeigen. Der **„Aktivitätsverlauf“** lässt sich
+bei Bedarf aufklappen; Fortschritt und Abbruch erscheinen während laufender Arbeit.
+
+Im rechten Suchbereich lässt sich die **Mindestähnlichkeit** einstellen. Mit
+**„Nur Suchtreffer im Atlas“** erscheinen in allen Ansichten nur Bilder ab diesem
+Wert, auch mehr als die 100 angezeigten Listentreffer. Änderungen wirken ohne
+erneute KI-Auswertung; die vorhandenen Bildpositionen bleiben erhalten.
 
 **„Öffnen …“** bietet neben der Dateiauswahl die **zwölf zuletzt verwendeten Projekte**, zuletzt geöffnet zuerst. Ein Klick öffnet direkt das gespeicherte Projekt. Vollständige Pfade stehen im Tooltip; gleiche Projekte erscheinen nur einmal. Die Liste bleibt nach einem Programmneustart erhalten, lokal unter `%LOCALAPPDATA%\Bilderatlas\recent-projects.ini`. Nicht erreichbare Projekte bleiben für später in der Liste; beim Anklicken erscheint ein Hinweis. **„Liste leeren“** entfernt ausschließlich die Historie, keine Projekte oder Bilder.
 
@@ -57,11 +72,21 @@ Beim ersten Öffnen der freien Ansicht wird ihre Geometrie aus der gespeicherten
 
 Die ersten drei Werte berechnen **Bildraster und Ähnlichkeitskarte** aus vorhandenen Bildmerkmalen neu, ohne KI-Inferenz. Abstand und Maßstab ändern nur die Ähnlichkeitskarte. Die Ordnerstruktur verwendet diese Einstellungen nicht. Die Standardwerte sind die getesteten Atlas-Vorgaben, keine automatisch für jede Sammlung optimierten Werte.
 
-Auch **„Neu anordnen“** verwendet unmittelbar die gespeicherten Featurevektoren: kein Modellladen und kein erneuter Bildimport. Neue Vektoren sind beim Aktualisieren nur für neue/geänderte Bilder oder nach einem Wechsel des Bildmodells nötig.
+Auch **„Karte neu anordnen“** verwendet unmittelbar die gespeicherten Featurevektoren: kein Modellladen und kein erneuter Bildimport. Neue Vektoren sind beim Aktualisieren nur für neue/geänderte Bilder oder nach einem Wechsel des Bildmodells nötig.
 
 Die Ordnerstruktur zeigt verschachtelte, farbige Flächen ähnlich einer WinDirStat-Treemap. Die Fläche richtet sich nach der **Bildanzahl**. Bilder liegen in ihrem jeweiligen Ordnerbereich; Unterordner bilden eigene Bereiche. Ein Klick auf einen Ordnernamen zoomt in dessen Bereich. Originalbild-, Explorer- und Pfadaktionen funktionieren wie in der Ähnlichkeitskarte. Die Ordneransicht braucht kein KI-Modell; „Ordner aktualisieren“ liest den Bestand und erzeugt nur die nötigen Vorschaubilder und Ordnerpositionen.
 
 Die letzte Ansicht wird pro Projekt gespeichert. Beim Umschalten in derselben Sitzung bleiben Zoom und Kartenposition je Ansicht erhalten. Die KI-Koordinaten werden durch die Ordneransicht nicht verändert. Neue/geänderte Fotos können bereits in der Ordneransicht erscheinen, bevor ihre KI-Merkmale berechnet wurden; die Ähnlichkeitsansicht weist dann auf die ausstehende Aktualisierung hin.
+
+### Optionale Textsuche auf Deutsch und Englisch
+
+Bei der Installation mit `python -m pip install ".[text]"` auswählbar; derselbe
+Befehl ergänzt die Erweiterung auch später. Links unter **„Bilder suchen“** bei
+Bedarf **„Textsuche einrichten“** wählen und das Textmodell separat bereitstellen (rund 1,55 GB Download, einmalig
+für alle Projekte). Danach lokal nach Motiven wie „Hund im Schnee“ oder „dog in
+the snow“ suchen. Die vorhandenen KI-Bildmerkmale und Kartenpositionen werden
+wiederverwendet. Ohne Erweiterung bleiben alle bisherigen Funktionen nutzbar.
+[Installation, Bedienung und Lizenzhinweise](docs/TEXT_SEARCH.md).
 
 ### Was ein Projekt speichert
 
@@ -96,7 +121,7 @@ Zeitraum und Option werden pro Projekt gespeichert. Gefiltert werden sichtbare B
 
 Beim Kartieren zeigt die Seitenleiste vier Phasen: Ordner prüfen, Bilder analysieren, Karte berechnen und speichern. Für bekannte Arbeitsmengen erscheinen Prozent, bearbeitete Bilder bzw. Optimierungsschritte und eine geschätzte Restzeit der aktuellen Phase. Laufzeit und Phase bleiben auch während längerer Vorbereitungen sichtbar. Beim ersten Ordnerscan und bei Bibliotheksaufrufen ohne zählbare Arbeit bleibt der Balken unbestimmt; es wird kein erfundener Gesamtfortschritt angezeigt.
 
-„KI-Modell bereitstellen“ prüft zuerst den gemeinsamen lokalen Cache. Vorhandene Gewichte benötigen keinen Download. Ein nötiger Download zeigt MiB, Prozent und Übertragungsrate, danach folgen getrennte Statusmeldungen für Initialisierung, Laden und GPU-Übertragung. Beim Projektwechsel bleibt das Modell geladen; die Farbdemo verdrängt es ebenfalls nicht aus dem Speicher.
+Vorhandene Bildgewichte benötigen keinen Download; die Analyse startet beim Aktualisieren automatisch. Fehlen sie, erscheint **„Bildmodell herunterladen“**. Ein nötiger Download zeigt MiB, Prozent und Übertragungsrate, danach folgen getrennte Statusmeldungen für Initialisierung, Laden und GPU-Übertragung. Beim Projektwechsel bleibt das Modell geladen; die Farbdemo verdrängt es ebenfalls nicht aus dem Speicher.
 
 Die vorbereitete Karte aus **180 erzeugten Testbildern**, mit echtem SigLIP 2 auf der GPU kartiert, lässt sich sofort öffnen:
 
@@ -154,7 +179,7 @@ Python 3.11 x64 und genügend SSD-Speicher verwenden. Die Befehle im heruntergel
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\bilderatlas.exe gui
+.\.venv\Scripts\photospaceviewer.exe gui
 ```
 
 Für eine CPU-Installation statt der CUDA-Lockdatei zuerst die CPU-Pakete, dann das Projekt installieren:
@@ -171,10 +196,10 @@ Für eine CPU-Installation statt der CUDA-Lockdatei zuerst die CPU-Pakete, dann 
 Unter **Hilfe → HEIC-Unterstützung …** steht ein Link zur
 [Anbieterseite von pillow-heif](https://pypi.org/project/pillow-heif/).
 Beschaffung und Installation erfolgen durch den Nutzer nach dessen Anleitung
-in derselben Python-Umgebung wie Bilderatlas. Danach die Anwendung neu starten.
+in derselben Python-Umgebung wie PhotoSpaceViewer. Danach die Anwendung neu starten.
 Beispiel: `.\.venv\Scripts\python.exe -m pip install pillow-heif`.
 Auch eine bereits installierte kompatible `pi_heif`-Erweiterung wird erkannt.
-Bilderatlas bietet weder Decoderdateien noch einen eigenen Decoder-Download an.
+PhotoSpaceViewer bietet weder Decoderdateien noch einen eigenen Decoder-Download an.
 
 Ohne Erweiterung werden neue HEIC-/HEIF-Dateien mit einem Hinweis übersprungen,
 ohne sie als beschädigte Bilder zu zählen. Ihre Katalogeinträge bleiben für eine
