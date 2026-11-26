@@ -186,6 +186,9 @@ class Window(QMainWindow):
         self.progress_timer = QTimer(self)
         self.progress_timer.setInterval(500)
         self.progress_timer.timeout.connect(self.refresh_progress)
+        self.job_completion_timer = QTimer(self)
+        self.job_completion_timer.setInterval(25)
+        self.job_completion_timer.timeout.connect(self.restore_job_controls)
         self.web = QWebEngineView(self)
         self.profile = QWebEngineProfile(self)
         self.profile.setHttpAcceptLanguage(i18n.LANGUAGES[i18n.language()]['locale'])
@@ -942,12 +945,21 @@ class Window(QMainWindow):
             self.progress.setFormat("%p %")
         self.progress_details.setText(update.details(now - self.job_started, now - self.phase_started))
 
+    def restore_job_controls(self):
+        # The result signal is queued before the Python thread returns. Keep
+        # waiting for its actual exit instead of assuming a fixed delay is enough.
+        if self.busy():
+            self.job_completion_timer.start()
+            return
+        self.job_completion_timer.stop()
+        for button in (self.add_button, self.download_button, self.update_button, self.rebuild_button, self.device):
+            button.setEnabled(True)
+        self.refresh_view_controls()
+
     def on_finished(self, payload, error):
         self.bridge.timelineReady.emit()
         self.progress_timer.stop()
         self.refresh_model_state()
-        for button in (self.add_button, self.download_button, self.update_button, self.rebuild_button, self.device):
-            button.setEnabled(True)
         self.cancel_button.setEnabled(False)
         result = json.loads(payload) if payload else {}
         if 'search' in result:
@@ -971,9 +983,7 @@ class Window(QMainWindow):
             self.log.appendPlainText(text)
             for message in result.get("scan", {}).get("errors", []):
                 self.log.appendPlainText(message)
-        # A finished signal can arrive before the worker's final return. Delay
-        # the enabled-state refresh so view buttons cannot remain disabled.
-        QTimer.singleShot(50,self.refresh_view_controls)
+        self.restore_job_controls()
         if self.active_job not in ('text_search', 'text_download'):
             self.page.runJavaScript(f"window.setAtlasView && window.setAtlasView({json.dumps(self.view_mode)})")
         if self.active_job in ('text_search', 'text_download') and not error:

@@ -39,3 +39,16 @@ veraltete interne Notizen werden nicht ausgeliefert.
 Neue Messungen müssen Datensatz, Softwareversionen und geeignete Hardwareangaben
 nennen; synthetische Rendererprüfungen sind keine Inferenzmessung mit Originalfotos.
 Interne Rohprotokolle und persönliche Arbeitsnotizen gehören nicht zur Veröffentlichung.
+
+## Zuletzt behobene Fehler
+
+- Nach Hintergrundarbeit werden Bedienelemente erst nach dem tatsächlichen
+  Thread-Ende wieder freigegeben. Ein vorab zugestelltes Ergebnissignal kann
+  die Ansichten nicht mehr dauerhaft sperren.
+- Verspätete Kachelfehler einer vorherigen Ansicht werden nach einem Wechsel
+  ignoriert. Fehler der aktuellen Ansicht bleiben sichtbar.
+
+Nachweis: beide Fehler vor der Korrektur reproduziert, danach beide ursprünglichen
+Sonden erfolgreich; 27 gezielte Qt-, Projektwechsel-, Such- und Kacheltests
+bestanden. Zusätzliche echte Ansichtswechsel mit isoliertem Katalog und eigenem
+Cache ohne Kachelfehler oder dauerhaft gesperrte Ansichtsbuttons geprüft.

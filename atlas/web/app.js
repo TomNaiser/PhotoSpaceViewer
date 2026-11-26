@@ -265,6 +265,7 @@ async function reloadAtlas(view=currentView) {
       }
     });
     viewer.addHandler("tile-load-failed", () => {
+      if (requestGeneration !== generation) return;
       byId("notice").textContent = tr("Einige Kacheln konnten nicht geladen werden. Karte aktualisieren oder Quelle prüfen.");
     });
   } catch (error) {
