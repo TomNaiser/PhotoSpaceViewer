@@ -1,0 +1,41 @@
+# Entwicklungsstand und nächste Abnahmen
+
+Stand: 26.11.2026. Produktumfang und Bedienung stehen in [README.md](../README.md).
+Technische Entscheidungen und Primärquellen: [RESEARCH.md](RESEARCH.md).
+
+## Umgesetzt
+
+- Persistenter Katalog, rekursive Quellen und inkrementelle Aktualisierung.
+- Lokale SigLIP-2-Bildanalyse, optionaler Textencoder und CPU-/CUDA-Pfad.
+- Bildraster, freie Ähnlichkeitskarte, Ordnerstruktur und Originalpixel-Zoom.
+- Stabile bestehende Bildpositionen beim Ergänzen der Ähnlichkeitskarten.
+- Zeitraumfilter, EXIF-Ansicht, optionale GPS-Ortskarte und Vollbild.
+- Textsuche mit automatischer/manueller Schwelle und optionalem Atlasfilter.
+- Deutsch/Englisch, gespeicherte Projekte und gemeinsamer Modellcache.
+- Aktuelle Handbücher in beiden Sprachen; Herkunftshinweise für Beispielbilder.
+- Öffentliche Dokumentation auf aktuelle Handbücher, Architektur, Datenschutz
+  und Lizenznachweise begrenzt. Alte interne Berichte sind ausgeschlossen.
+- Getrennter Bezug von Modellgewichten und optionalen HEIC-Erweiterungen.
+
+## Letzter funktionaler Nachweis
+
+203 automatisierte Tests bestanden, eine Plattformausnahme. Paketbau,
+Dokumentverweise und installiertes Wheel geprüft. Die Umstellung alter
+Farbmerkmale auf das unterstützte KI-Modell ist regressionsgeprüft.
+Die Screenshot-Beispiele bestehen ausschließlich aus erzeugten Bildern.
+Keine allgemeine Plagiats-, Patent- oder Markenfreigabe wird daraus abgeleitet.
+Die Dokumentbereinigung wurde zusätzlich mit zehn gezielten Paket-/Importprüfungen
+abgenommen. Eine explizite Dokumentliste begrenzt den Inhalt des Quellarchivs;
+veraltete interne Notizen werden nicht ausgeliefert.
+
+## Noch offen
+
+- Vollständige Neuinstallation auf einem frischen Windows-System.
+- End-to-End-Abnahme mit 100.000 echten Originalbildern und gemessenem Ressourcenbedarf.
+- Suchqualität auf unterschiedlichen realen Bildbeständen und Sprachen.
+- Dauerhafte Bildschirm-FPS sowie physische Touch-/Stiftbedienung.
+- Zusätzliche Betriebssysteme und ein eigenständiger Binärinstaller.
+
+Neue Messungen müssen Datensatz, Softwareversionen und geeignete Hardwareangaben
+nennen; synthetische Rendererprüfungen sind keine Inferenzmessung mit Originalfotos.
+Interne Rohprotokolle und persönliche Arbeitsnotizen gehören nicht zur Veröffentlichung.

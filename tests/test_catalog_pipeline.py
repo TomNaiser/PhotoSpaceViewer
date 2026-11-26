@@ -9,7 +9,7 @@ from filelock import FileLock, Timeout
 from PIL import Image
 
 from atlas.catalog import Catalog, separated
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.pipeline import run, scan
 
 
@@ -40,7 +40,7 @@ def test_recursive_unicode_corrupt_and_source_unchanged(atlas):
     (source / "defekt.jpg").write_bytes(b"not an image")
     (source / "ignoriert.txt").write_text("ignore")
     before = snapshot(source)
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["encoded"] == 2 and report["failed"] == 1
     assert report["total"]["mapped"] == 2
     assert snapshot(source) == before
@@ -54,14 +54,14 @@ def test_resume_reuse_change_delete_and_add_stable(atlas):
     source, project = atlas
     a = photo(source / "a.png")
     b = photo(source / "b.png", (250, 100, 50))
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project) as catalog:
         old = {row[0]: tuple(row[1:]) for row in catalog.db.execute("SELECT path,id,x,y FROM images")}
-    assert run(project, ColorEncoder())["reused"] == 2
+    assert run(project, SyntheticEncoder())["reused"] == 2
     photo(a, (30, 180, 30), (128, 100))
     b.unlink()
     photo(source / "neu" / "c.png", (40, 40, 210))
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["encoded"] == 2 and report["scan"]["removed"] == 1
     with Catalog(project) as catalog:
         current = catalog.db.execute("SELECT id,x,y FROM images WHERE path=?", (str(a.resolve()).lower(),)).fetchone()
@@ -76,13 +76,13 @@ def test_resume_reuse_change_delete_and_add_stable(atlas):
 def test_add_source_preserves_all_existing_positions(atlas, tmp_path):
     source, project = atlas
     photo(source / "a.png")
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project) as catalog:
         old = tuple(catalog.db.execute("SELECT id,x,y FROM images").fetchone())
         second = tmp_path / "Weitere Fotos"
         photo(second / "x.png", (200, 40, 60))
         catalog.add_root(second)
-    assert run(project, ColorEncoder())["encoded"] == 1
+    assert run(project, SyntheticEncoder())["encoded"] == 1
     with Catalog(project) as catalog:
         assert tuple(catalog.db.execute("SELECT id,x,y FROM images WHERE id=?", (old[0],)).fetchone()) == old
         assert len(catalog.roots()) == 2
@@ -104,14 +104,14 @@ def test_overlapping_roots_are_coalesced(tmp_path):
         catalog.add_root(source)
         catalog.add_root(source / "sub")
         assert len(catalog.roots()) == 1
-    assert run(project, ColorEncoder())["encoded"] == 1
+    assert run(project, SyntheticEncoder())["encoded"] == 1
 
 
 def test_cancelled_scan_never_marks_unseen_files_deleted(atlas):
     source, project = atlas
     for name in ("a.png", "b.png"):
         photo(source / name)
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project) as catalog:
         calls = 0
         def cancel():
@@ -126,9 +126,9 @@ def test_cancelled_scan_never_marks_unseen_files_deleted(atlas):
 def test_offline_root_keeps_catalog_entries(atlas):
     source, project = atlas
     photo(source / "a.png")
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     source.rename(source.with_name("offline"))
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["scan"]["errors"]
     assert report["total"]["mapped"] == 1
 
@@ -141,9 +141,9 @@ def test_cancelled_embedding_can_resume_without_reencoding(atlas):
     def progress(message):
         if message.startswith("Bildanalyse"):
             cancel.set()
-    report = run(project, ColorEncoder(), cancel.is_set, progress, batch_size=1)
+    report = run(project, SyntheticEncoder(), cancel.is_set, progress, batch_size=1)
     assert report["cancelled"] and report["encoded"] == 1
-    resumed = run(project, ColorEncoder())
+    resumed = run(project, SyntheticEncoder())
     assert resumed["encoded"] == 2 and resumed["reused"] == 1
     assert resumed["total"]["mapped"] == 3
 
@@ -151,8 +151,8 @@ def test_cancelled_embedding_can_resume_without_reencoding(atlas):
 def test_model_change_requires_explicit_rebuild(atlas):
     source, project = atlas
     photo(source / "a.png")
-    run(project, ColorEncoder())
-    encoder = ColorEncoder()
+    run(project, SyntheticEncoder())
+    encoder = SyntheticEncoder()
     encoder.key = "other-test-model"
     with pytest.raises(ValueError, match="Anderes Bildmodell"):
         run(project, encoder)
@@ -163,7 +163,7 @@ def test_two_importers_excluded(atlas):
     _, project = atlas
     with FileLock(str(project / "import.lock")):
         with pytest.raises(Timeout):
-            run(project, ColorEncoder())
+            run(project, SyntheticEncoder())
 
 
 def test_symlinks_skipped_when_platform_permits(atlas, tmp_path):
@@ -173,7 +173,7 @@ def test_symlinks_skipped_when_platform_permits(atlas, tmp_path):
         (source / "link.png").symlink_to(target)
     except OSError:
         pytest.skip("Windows-Symlinkrechte fehlen")
-    assert run(project, ColorEncoder())["encoded"] == 0
+    assert run(project, SyntheticEncoder())["encoded"] == 0
 
 
 def test_changed_during_read_is_retried(atlas, monkeypatch):
@@ -186,23 +186,23 @@ def test_changed_during_read_is_retried(atlas, monkeypatch):
         photo(path, (240, 20, 40), (123, 65))
         return digest
     monkeypatch.setattr(pipeline, "fingerprint", change)
-    assert run(project, ColorEncoder())["failed"] == 1
+    assert run(project, SyntheticEncoder())["failed"] == 1
     monkeypatch.setattr(pipeline, "fingerprint", original)
-    assert run(project, ColorEncoder())["encoded"] == 1
+    assert run(project, SyntheticEncoder())["encoded"] == 1
 
 
 def test_reappearing_file_keeps_reserved_cell(atlas):
     source, project = atlas
     path = photo(source / "a.png")
     data = path.read_bytes()
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project) as catalog:
         previous = tuple(catalog.db.execute("SELECT x,y FROM images").fetchone())
     path.unlink()
     photo(source / "new.png")
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     path.write_bytes(data)
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project) as catalog:
         coordinates = [tuple(row) for row in catalog.db.execute("SELECT x,y FROM images WHERE active=1")]
         assert len(coordinates) == len(set(coordinates)) == 2
@@ -213,7 +213,7 @@ def test_parallel_duplicate_thumbnails_are_atomic(atlas):
     source, project = atlas
     for i in range(12):
         photo(source / f"{i}.png")
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["encoded"] == 12 and report["failed"] == 0
     assert len(list((project / "thumbs").glob("*.jpg"))) == 1
     assert not list((project / "thumbs").glob("*.tmp"))
@@ -237,7 +237,7 @@ def test_large_image_limit_is_per_file(atlas, monkeypatch):
     photo(source / "small.png", size=(2, 2))
     photo(source / "large.png", size=(10, 10))
     monkeypatch.setattr(imaging, "MAX_PIXELS", 50)
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["encoded"] == 1 and report["failed"] == 1
 
 
@@ -252,5 +252,5 @@ def test_supported_formats(atlas, extension):
         shutil.copyfile(Path(__file__).parent / "fixtures" / "synthetic.heic", source / "format.heic")
     else:
         photo(source / f"format.{extension}", size=(64, 80))
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["encoded"] == 1 and report["failed"] == 0

@@ -132,7 +132,7 @@ class TextSearchDock(QDockWidget):
         box = QMessageBox(self)
         box.setWindowTitle(tr('Optionale Textsuche installieren'))
         box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setText(tr('Bei der Erstinstallation kann die Erweiterung mit pip install ".[text]" ausgewählt werden. Für die Nachinstallation diesen Befehl in derselben Python-Umgebung wie PhotoSpaceViewer ausführen und die Anwendung neu starten:\n\n{p0}\n\nDies installiert nur die Bibliotheken. Die Modellgewichte werden erst über »Textmodell bereitstellen« geladen. Ohne Erweiterung bleibt PhotoSpaceViewer vollständig nutzbar.', p0=text_search.INSTALL_COMMAND))
+        box.setText(tr('Diesen Befehl in der Konsole ausführen und PhotoSpaceViewer anschließend neu starten:\n\n{p0}\n\nDer Befehl verwendet die Python-Umgebung dieser Anwendung und installiert nur die Bibliotheken. Die Modellgewichte werden separat über »Textmodell bereitstellen« geladen.', p0=text_search.installation_command()))
         box.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         box.exec()
 

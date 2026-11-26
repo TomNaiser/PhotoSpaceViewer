@@ -5,6 +5,8 @@ import heapq
 import importlib.util
 import json
 import os
+import shlex
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -21,7 +23,18 @@ TEXT_REVISION = "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
 TEXT_FILES = ("config.json", "tokenizer.json", "tokenizer_config.json",
               "special_tokens_map.json", "README.md", "model.safetensors")
 TEXT_KEY = f"{TEXT_MODEL_ID}@{TEXT_REVISION}:lower:pad64:last:pool-l2-v1"
-INSTALL_COMMAND = 'python -m pip install "transformers==5.24.0" "tokenizers==0.23.3"'
+
+
+def installation_command():
+    """Copyable command for this interpreter, including Windows GUI starts."""
+    executable = Path(sys.executable)
+    if executable.name.lower() == 'pythonw.exe':
+        executable = executable.with_name('python.exe')
+    arguments = ['-m', 'pip', 'install', 'transformers==5.24.0', 'tokenizers==0.23.3']
+    if os.name == 'nt':
+        # PowerShell's call operator is necessary for quoted executable paths.
+        return "& '" + str(executable).replace("'", "''") + "' " + ' '.join(arguments)
+    return shlex.join([str(executable), *arguments])
 
 
 def available():
@@ -45,7 +58,7 @@ def check_cancel(cancel):
 
 def require_packages():
     if not available():
-        raise RuntimeError(tr('Textsuche ist optional. In derselben Python-Umgebung installieren: {p0}', p0=INSTALL_COMMAND))
+        raise RuntimeError(tr('Textsuche ist optional. In derselben Python-Umgebung installieren: {p0}', p0=installation_command()))
 
 
 def resolve_assets(download=False, progress=lambda message: None, cancel=lambda: False,

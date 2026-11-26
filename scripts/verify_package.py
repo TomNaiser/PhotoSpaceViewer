@@ -3,9 +3,33 @@ import argparse
 from email.parser import BytesParser
 import hashlib
 import json
+import posixpath
+import re
 from pathlib import Path
 import tarfile
+from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
+
+PUBLIC_DOCUMENTS = frozenset({
+    'docs/INSTALLATION.md', 'docs/PRIVACY.md', 'docs/THIRD_PARTY.md',
+    'docs/PLAN.md', 'docs/RESEARCH.md', 'docs/DEPENDENCY_LICENSES.json',
+    'docs/TEXT_DEPENDENCY_LICENSES.json', 'docs/images/README.md', 'docs/images/overview.png',
+})
+
+
+def verify_document_links(files):
+    """All local links in shipped Markdown must resolve inside the source archive."""
+    for name, data in files.items():
+        if not name.endswith('.md'):
+            continue
+        for target in re.findall(r'\]\(([^)]+)\)', data.decode('utf-8-sig')):
+            target = target.strip('<>')
+            parsed = urlsplit(target)
+            if parsed.scheme or not parsed.path:
+                continue
+            relative = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(parsed.path)))
+            if relative not in files:
+                raise ValueError(f'Broken documentation link in {name}: {target}')
 
 
 def verify(directory):
@@ -17,6 +41,13 @@ def verify(directory):
     with tarfile.open(sources[0]) as source:
         names = source.getnames()
         root = names[0].split('/')[0]
+        files = {member.name[len(root) + 1:]: source.extractfile(member).read()
+                 for member in source.getmembers() if member.isfile()}
+        documents = {name for name in files if name.startswith('docs/')}
+        if documents != PUBLIC_DOCUMENTS:
+            raise ValueError('Source archive documentation differs from the public allowlist: '
+                             + ', '.join(sorted(documents ^ PUBLIC_DOCUMENTS)))
+        verify_document_links(files)
         dependencies = json.load(source.extractfile(root + '/build-support/web-dependencies.json'))
         for required in ('build_support.py', 'MANIFEST.in', 'pyproject.toml',
                          'Start-PhotoSpaceViewer.cmd', 'Start-Bilderatlas.cmd',
@@ -50,6 +81,8 @@ def verify(directory):
                     raise ValueError('Built browser file checksum mismatch: ' + filename)
         if 'atlas/web/vendor/qwebchannel.js' in names or any(name.endswith(('.dll', '.pyd', '.exe')) for name in names):
             raise ValueError('Wheel contains copied Qt bridge or native binaries.')
+        if 'atlas/demo.py' in names or any(name.startswith(('scripts/', 'tests/')) for name in names):
+            raise ValueError('Wheel contains developer-only verification helpers.')
         metadata = BytesParser().parsebytes(wheel.read(next(name for name in names if name.endswith('.dist-info/METADATA'))))
         if metadata['Name'] != 'photospaceviewer':
             raise ValueError('Unexpected application package name.')

@@ -77,9 +77,8 @@ def test_project_switch_keeps_loaded_encoder(tmp_path, monkeypatch):
     window.events = SimpleNamespace(progress=SimpleNamespace(emit=lambda value: None),
                                     metrics=SimpleNamespace(emit=lambda value: None))
     monkeypatch.setattr(desktop, "SiglipEncoder", lambda *args, **kwargs: pytest.fail("Model reinitialized after project switch"))
-    assert window.get_encoder("siglip", "auto") is encoder
-    window.get_encoder("color", "auto")
-    assert window.get_encoder("siglip", "auto") is encoder
+    assert window.get_encoder("auto") is encoder
+    assert window.get_encoder("auto") is encoder
 
 
 def test_shared_weights_survive_without_old_project_cache(tmp_path, monkeypatch):

@@ -10,7 +10,7 @@ import pytest
 
 from atlas import heic
 from atlas.catalog import Catalog, canonical
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.imaging import load_rgb
 from atlas.photo_metadata import read_metadata
 from atlas.pipeline import run, run_folder_import
@@ -58,7 +58,7 @@ def test_missing_decoder_defers_heic_without_image_errors(mixed_project, monkeyp
         report = run_folder_import(project, progress=messages.append)
         assert report['prepared'] == 1
     else:
-        report = run(project, ColorEncoder(), progress=messages.append)
+        report = run(project, SyntheticEncoder(), progress=messages.append)
         assert report['encoded'] == 1
     assert report['skipped_heic'] == 1 and report['failed'] == 0
     assert len([message for message in messages if 'HEIC-Dateien übersprungen' in message]) == 1

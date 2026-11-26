@@ -2,7 +2,7 @@ import numpy as np
 from PIL import Image
 
 from atlas.catalog import Catalog
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.layout import _reference
 from atlas.pipeline import run
 from atlas.progress import PhaseProgress
@@ -16,7 +16,7 @@ def test_mapping_reports_real_image_counts_and_completion(tmp_path):
     with Catalog(project) as catalog:
         catalog.add_root(source)
     events = []
-    report = run(project, ColorEncoder(), batch_size=1, metrics=events.append)
+    report = run(project, SyntheticEncoder(), batch_size=1, metrics=events.append)
     assert report["placed"] == 3
     analysis = [event for event in events if event.stage == "embedding"]
     assert [(event.completed, event.total) for event in analysis] == [(0, 3), (1, 3), (2, 3), (3, 3)]
@@ -33,7 +33,7 @@ def test_cancelled_mapping_never_reports_done(tmp_path):
     with Catalog(project) as catalog:
         catalog.add_root(source)
     events = []
-    result = run(project, ColorEncoder(), cancel=lambda: True, metrics=events.append)
+    result = run(project, SyntheticEncoder(), cancel=lambda: True, metrics=events.append)
     assert result["cancelled"]
     assert not any(event.stage == "done" for event in events)
 

@@ -1,60 +1,76 @@
-# Fremdbibliotheken: Bezug beim Paketbau
+# Fremdsoftware und Modellgewichte
 
-**Bezugsverfahren ab 22.11.2026:** Im aktuellen Quellstand liegen keine kopierten
-JavaScript-/CSS-Programmdateien von OpenSeadragon, Leaflet oder Qt WebChannel.
-`build-support/web-dependencies.json` legt Anbieteradressen, Versionen und
-SHA-256-Prüfsummen fest. Der pip-/PEP-517-Bau bezieht OpenSeadragon und Leaflet
-aus der npm-Registry und übernimmt nur benötigte Dateien samt Original-Lizenzen
-ins Wheel. Ein Herkunfts-/Prüfsummenbeleg liegt dort als `THIRD_PARTY_BUILD.json`
-bei. Qt WebChannel kommt aus dem separat installierten Qt-Paket.
-[Installation und Bau](INSTALLATION.md).
+Der eigene Anwendungscode steht unter [MIT](../LICENSE), © 2026 Thomas Naiser.
+Fremdsoftware und Modellgewichte behalten ihre ursprünglichen Urheberhinweise
+und Lizenzbedingungen. [NOTICE.md](../NOTICE.md) grenzt die Bestandteile ab.
 
-**Aktuelle Entscheidung vom 22.11.2026:** Der eigene Anwendungscode steht unter MIT, Copyright (c) 2026 Thomas Naiser. Ein HEIC-Decoder wird nicht mitgeliefert, gebaut, angeboten oder heruntergeladen. Er ist keine Pflichtabhängigkeit. Der Nutzer beschafft und installiert eine kompatible Erweiterung bei Bedarf direkt beim Drittanbieter. Der zuvor erstellte lokale Decoder-Build und seine Quellen gehören nicht mehr zum öffentlichen Projekt-/Paketumfang. [Lizenzprüfung und offene Installer-Pflichten](LICENSE_REVIEW.md).
+## Im Anwendungspaket
 
-## Optionale HEIC-Erweiterung
+| Bestandteil | Herkunft und Lizenz |
+|---|---|
+| OpenSeadragon 6.1.1 | BSD-3-Clause, beim Bau aus festgelegtem npm-Archiv bezogen |
+| Leaflet 1.9.4 | BSD-2-Clause, beim Bau aus festgelegtem npm-Archiv bezogen |
+| Eigener Python-/Webcode, Übersetzungen und erzeugtes Beispielmaterial | MIT |
 
-`atlas/heic.py` erkennt bereits vom Nutzer installierte `pillow_heif`- oder
-kompatible `pi_heif`-Erweiterungen. Der Hilfeeintrag öffnet ausschließlich die
-[Anbieterseite von pillow-heif](https://pypi.org/project/pillow-heif/) im Browser.
-Es gibt keinen eingebauten Paketdownload, Paketinstaller oder eigenen Mirror.
+Anbieteradressen und SHA-256-Prüfsummen stehen in
+[web-dependencies.json](../build-support/web-dependencies.json). Der Bau kopiert
+benötigte Dateien samt Originallizenzen und erzeugt einen Prüfsummenbeleg.
+Im Quellarchiv liegen Bauregeln und Lizenztexte, keine Kopien dieser Programme.
 
-Lizenzbedingungen des separat gewählten Pakets einschließlich seiner nativen
-Bibliotheken bleiben eigenständig. Insbesondere erklärt der Hersteller seine
-Standard-Wheels wegen enthaltener Codecs als GPL; das reine BSD-Metadatenfeld
-genügt nicht zur Bewertung. Optionale Installation ist kein pauschaler Nachweis
-der Lizenzkompatibilität jeder Kombination oder späteren Weitergabe.
-[Originalhinweise des Anbieters](https://github.com/bigcat88/pillow_heif/blob/v1.8.1/LICENSES_bundled.txt).
+Originallizenzen: [OpenSeadragon](https://github.com/openseadragon/openseadragon/blob/v6.1.1/LICENSE.txt),
+[Leaflet](https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE).
+Lokale Texte stehen in `atlas/web/vendor/`; Urheberhinweise bleiben erhalten.
 
-## Browserbibliotheken im fertigen Paket
+## Separat installierte Bibliotheken
 
-- `atlas/web/vendor/openseadragon.min.js`: OpenSeadragon **6.1.1**, unveränderte Distributionsdatei aus dem npm-Paket `openseadragon@6.1.1`, beim Paketbau direkt aus `registry.npmjs.org` bezogen. BSD-3-Clause; vollständiger Text in `OPEN_SEADRAGON_LICENSE.txt`. [Originalprojekt](https://github.com/openseadragon/openseadragon), [Paket](https://www.npmjs.com/package/openseadragon/v/6.1.1).
-- Die lokale HTTP-Route `vendor/qwebchannel.js` liest `:/qtwebchannel/qwebchannel.js` aus dem separat installierten PySide6/Qt-Paket; geprüft mit **6.12.0**. Es liegt keine eigene Programmkopie im Quellstand oder Wheel. Verwendete Lizenzoption LGPL-3.0-only; Texte in `LGPL-3.0-only.txt` und `GPL-3.0-only.txt`. [Originalquellen](https://code.qt.io/cgit/qt/qtwebchannel.git/tree/src/webchannel/qwebchannel.js?h=6.12.0).
-- SigLIP-2-Bildgewichte werden separat durch `setup-model` bzw. die Schaltfläche einmalig für alle Projekte bereitgestellt. Apache-2.0 laut [timm-Modellkarte](https://huggingface.co/timm/vit_base_patch16_siglip_224.v2_webli); Modellkennung und Revision stehen in `atlas/model_store.py` und im Projektkatalog.
-- `atlas/web/vendor/leaflet.js` und `leaflet.css`: **Leaflet 1.9.4**, unveränderte Dateien aus dem npm-Paket `leaflet@1.9.4` beim Paketbau direkt aus `registry.npmjs.org` bezogen. BSD-2-Clause, vollständiger Text in `LEAFLET_LICENSE.txt`; diese Hinweise bei Veröffentlichung und Paketweitergabe beibehalten. [Original-Lizenz](https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE). SHA-256: JS `db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a`, CSS `a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6`.
-- Optionale Straßenkarte: OpenStreetMap-Standardkacheln. Sichtbarer, verlinkter Hinweis **© OpenStreetMap-Mitwirkende** bleibt auf der Karte erhalten. Kartendaten stehen unter ODbL; Nutzung des Kacheldienstes unterliegt zusätzlich dessen Nutzungsregeln. Es werden nur aktuell angeforderte Ausschnitte geladen, keine Gebiete vorab heruntergeladen oder Kartenpakete mitgeliefert. App-Kennung, Quellenverweis und lokaler HTTP-Zwischenspeicher sind implementiert. [Quellen-/Lizenzhinweise](https://www.openstreetmap.org/copyright), [Kachelnutzungsregeln](https://operations.osmfoundation.org/policies/tiles/), geprüft am 22.11.2026.
+Python-Abhängigkeiten werden von pip bezogen. Das Wheel bündelt keine Qt-,
+CUDA-, PyTorch- oder HEIC-Binärdateien. Qt WebChannel kommt zur Laufzeit aus dem
+separat installierten Qt-Paket statt aus einer kopierten JavaScript-Datei.
 
-Python- und Qt-Bibliotheken werden durch den Paketmanager installiert und hier nicht als Binärinstaller gebündelt. Getestete Versionen stehen in `requirements-lock-cu130.txt`.
+- Qt/PySide6 und Qt WebChannel: jeweilige Open-Source-Lizenzoptionen und weitere
+  Fremdkomponenten. [Qt-Lizenzhinweise](https://doc.qt.io/qtforpython-6/licenses.html),
+  [LGPL-Pflichten](https://www.qt.io/development/open-source-lgpl-obligations).
+- PyTorch/torchvision: BSD-Hauptlizenz und zusätzliche Komponentenhinweise.
+  NVIDIA-Treiber und CUDA-Laufzeiten haben eigene Bedingungen.
+  [PyTorch-Lizenz](https://github.com/pytorch/pytorch/blob/main/LICENSE),
+  [NVIDIA-Bedingungen](https://docs.nvidia.com/cuda/eula/index.html).
+- Transformers 5.24.0 und Tokenizers 0.23.3: Apache-2.0.
+  [Transformers-Lizenz](https://github.com/huggingface/transformers/blob/v5.24.0/LICENSE),
+  [Tokenizers-Lizenz](https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE).
+- Weitere Pakete behalten ihre jeweiligen Bedingungen. Die Inventare enthalten
+  Versionsangaben, Lizenznachweise und Prüfsummen; sie sind keine vollständige
+  Quelltextprüfung aller nativen Unterbestandteile.
 
-## Optionale Textsuche
+Inventare: [Standard](DEPENDENCY_LICENSES.json),
+[mit optionaler Textsuche](TEXT_DEPENDENCY_LICENSES.json).
 
-Das pip-Extra `text` ergänzt Transformers **5.24.0** und Tokenizers **0.23.3**
-(je Apache-2.0). OpenCLIP wird nicht verwendet. Die separat und ausdrücklich
-bereitgestellten Textgewichte und Tokenizerdateien stammen aus
-[`google/siglip2-base-patch16-224`, Revision 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2](https://huggingface.co/google/siglip2-base-patch16-224/tree/75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2),
-Apache-2.0 laut Anbieter. Zur Laufzeit nur den Textturm laden; keine Gemma-
-Sprachmodellgewichte und kein Übersetzungsdienst. Der Apache-Lizenztext ist unter
-`atlas/web/vendor/TEXT_SEARCH_LICENSE.txt` und im Über-Dialog zugänglich.
-Weitere Pakete behalten ihre eigenen Bedingungen. Konkreter Bestand und
-SBOM-Nachweise: `TEXT_DEPENDENCY_LICENSES.json`; Details: `TEXT_SEARCH.md`,
-`LICENSE_REVIEW.md`. Diese Erweiterung ändert die MIT-Lizenz des eigenen Codes
-nicht. Modellgewichte und Python-Binärpakete werden nicht im Wheel mitgeliefert.
+## Separat bereitgestellte Gewichte
 
-## Open Source / Open Weights und CUDA
+Bildmodell: [timm/vit_base_patch16_siglip_224.v2_webli](https://huggingface.co/timm/vit_base_patch16_siglip_224.v2_webli),
+Revision `4c3661e5ac879a276ddc5ddc6d3f0ecc78fd5d82`.
+Textmodell: [google/siglip2-base-patch16-224](https://huggingface.co/google/siglip2-base-patch16-224),
+Revision `75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2`.
+Beide Anbieter nennen Apache-2.0. Die Anwendung lädt Gewichte nur nach einer
+expliziten Bereitstellungsaktion; sie sind kein Teil des Git- oder Wheel-Inhalts.
+Bei späterer Gewichtsweitergabe gelten die zugehörigen Lizenz-/Hinweispflichten.
 
-Der gewählte Bildencoder ist Open Weights unter Apache-2.0. Die Kernbibliotheken sind Open Source (u. a. OpenSeadragon BSD-3-Clause, Qt/PySide6 mit Open-Source-Lizenzoption, UMAP BSD). Die Anwendung greift auf keine proprietäre KI-API zu.
+## Optionale HEIC-Erweiterung und Ortskarte
 
-Der NVIDIA-Treiber und der vollständige CUDA-Runtime-Unterbau sind nicht vollständig Open Source und unterliegen NVIDIAs Bedingungen.  Eine CPU-Installation funktioniert ohne CUDA. [NVIDIA-Lizenz](https://docs.nvidia.com/cuda/eula/index.html), [Qt-Lizenzen](https://doc.qt.io/qtforpython-6/licenses.html).
+Ein HEIC-Decoder wird nicht mitgeliefert, gebaut oder heruntergeladen.
+Eine freiwillig direkt vom Drittanbieter installierte Erweiterung behält ihre
+Bedingungen einschließlich nativer Codecs. Eine separate Installation ist keine
+pauschale Zusicherung der Lizenz- oder Patentfreiheit jeder Kombination.
+[Anbieter von pillow-heif](https://github.com/bigcat88/pillow_heif).
 
-Der eigene Anwendungscode steht unter der [MIT-Lizenz](../LICENSE). [NOTICE.md](../NOTICE.md) grenzt ihn ausdrücklich von Fremdsoftware ab. Die Lizenzkennung des Anwendungspakets nennt zusätzlich BSD für seine beim Bau übernommenen Browserdateien; sie behauptet keine MIT-Neulizenzierung dieser Dateien. Für Referenzmaterial wird keine neue Lizenz behauptet. DINOv3 wurde recherchiert, ist aber wegen abweichender Lizenz und zusätzlichem Vergleichsbedarf nicht Teil des aktuell eingesetzten Modells.
+Die Ortskarte verwendet optional OpenStreetMap-Kacheln. Sichtbare Attribution,
+[ODbL-Hinweise](https://www.openstreetmap.org/copyright) und
+[Dienstregeln](https://operations.osmfoundation.org/policies/tiles/) gelten weiter.
+Kachelcache und private Projekte gehören nicht ins öffentliche Repository.
 
-Die hinzugefügte Kartenbibliothek kann unter Beibehaltung der BSD-Hinweise im GitHub-Repository und im Anwendungspaket weitergegeben werden. Eine eigene Anwendungslizenz wird dadurch nicht festgelegt. Kartenkacheln liegen im lokalen Nutzer-Zwischenspeicher und gehören nicht ins Repository. Der öffentliche Kartendienst ist eine optionale, nicht garantierte Onlinequelle; seine Bedingungen vor einer späteren Veröffentlichung erneut prüfen. Die Bilderkarte und übrigen Funktionen hängen nicht von seiner Verfügbarkeit ab.
+## Grenzen einer Binärweitergabe
+
+Ein späterer eigenständiger Windows-Installer muss separat anhand seiner
+konkreten Dateien geprüft werden. Originallizenzen, erforderliche Hinweise,
+gegebenenfalls passender Quelltext und Austauschmöglichkeiten von Bibliotheken
+werden nicht durch die MIT-Lizenz des eigenen Codes ersetzt. Ein allgemeiner
+Herstellerlink ist kein universeller Erfüllungsnachweis.

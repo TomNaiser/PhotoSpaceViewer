@@ -7,7 +7,7 @@ from PySide6.QtCore import QUrl
 
 from atlas.catalog import Catalog
 from atlas.desktop import LocalRequests
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.pipeline import run
 
 
@@ -29,4 +29,4 @@ def test_offline_pipeline_does_not_connect_anywhere(tmp_path, monkeypatch):
     Image.new("RGB", (32, 32)).save(source / "local.png")
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    assert run(project, ColorEncoder())["encoded"] == 1
+    assert run(project, SyntheticEncoder())["encoded"] == 1

@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from atlas.catalog import Catalog
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.folder_layout import arrange_folders, current
 from atlas.pipeline import run, run_folder_import
 from atlas.server import MapServer
@@ -59,7 +59,7 @@ def test_folder_import_needs_no_encoder_and_preserves_tree(folder_project):
 
 def test_second_layout_never_changes_similarity_positions_or_features(folder_project):
     _,project=folder_project
-    run(project,ColorEncoder())
+    run(project,SyntheticEncoder())
     with Catalog(project) as catalog:
         before=[tuple(row) for row in catalog.db.execute("SELECT id,x,y,model,vector FROM images ORDER BY id")]
         semantic=manifest(catalog)
@@ -76,7 +76,7 @@ def test_second_layout_never_changes_similarity_positions_or_features(folder_pro
 def test_folder_update_reuses_previews_and_keeps_existing_similarity_map(folder_project,monkeypatch):
     import atlas.pipeline as pipeline
     source,project=folder_project
-    run(project,ColorEncoder())
+    run(project,SyntheticEncoder())
     with Catalog(project) as catalog:
         original=[tuple(row) for row in catalog.db.execute("SELECT id,x,y,model,vector FROM images ORDER BY id")]
     monkeypatch.setattr(pipeline,"arrange",lambda *args,**kwargs:pytest.fail("Folder update invoked similarity mapping"))

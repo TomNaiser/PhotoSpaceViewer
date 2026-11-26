@@ -95,22 +95,6 @@ def resolve_checkpoint(cache_dir=None, download=False, progress=lambda message: 
     return checkpoint
 
 
-class ColorEncoder:
-    """Explicitly non-semantic, offline demo and pipeline diagnostic."""
-
-    key = "demo:rgb-histogram-8x3:exif-bg101720:l2-v1"
-    device = "CPU · Farbdemo (keine KI-Semantik)"
-
-    def encode(self, images):
-        vectors = []
-        for image in images:
-            pixels = np.asarray(image.resize((64, 64))).reshape(-1, 3)
-            hist = np.concatenate([np.histogram(pixels[:, i], bins=8, range=(0, 256))[0]
-                                   for i in range(3)]).astype(np.float32)
-            vectors.append(hist / max(np.linalg.norm(hist), 1e-12))
-        return np.asarray(vectors, dtype=np.float32)
-
-
 class SiglipEncoder:
     key = MODEL_KEY
 

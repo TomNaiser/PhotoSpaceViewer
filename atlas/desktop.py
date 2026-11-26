@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QCo
 
 from . import __author__, __version__
 from .catalog import Catalog
-from .embedding import ColorEncoder, SiglipEncoder, ModelLoadCancelled
+from .embedding import SiglipEncoder, ModelLoadCancelled
 from .pipeline import run, run_folder_import
 from .server import MapServer
 from .progress import PhaseProgress
@@ -264,11 +264,7 @@ class Window(QMainWindow):
         self.analysis_options = QWidget()
         options = QVBoxLayout(self.analysis_options)
         options.setContentsMargins(0, 4, 0, 4)
-        options.addWidget(QLabel(tr('Bilder vergleichen nach')))
-        self.model = QComboBox()
-        self.model.addItem(tr('Bildinhalt (KI)'), "siglip")
-        self.model.addItem(tr('Farben (Demo)'), "color")
-        options.addWidget(self.model)
+        options.addWidget(QLabel(tr('Bildmodell: SigLIP 2')))
         options.addWidget(QLabel(tr('Berechnung')))
         self.device = QComboBox()
         self.device.addItem(tr('Automatisch (GPU / CPU)'), "auto")
@@ -508,7 +504,6 @@ class Window(QMainWindow):
             QSplitter::handle { background:#2a3c4b; width:1px; }
         """)
         self.page.setHtml(tr("<body style='background:#101720;color:#dfe8f0;font:20px Segoe UI;padding:100px'><h1>Bilder neu entdecken.</h1><p>Links ein Projekt anlegen oder öffnen.</p></body>"))
-        self.model.currentIndexChanged.connect(self.refresh_view_controls)
         self.device.currentIndexChanged.connect(self.refresh_view_controls)
         if project is not None:
             self.load_project(project)
@@ -640,7 +635,6 @@ class Window(QMainWindow):
             return
         try:
             with Catalog(path) as catalog:
-                model_key = catalog.meta("model", "") or ""
                 roots = catalog.roots()
                 view = catalog.meta("view_mode","similarity")
                 view = view if view in ("similarity","free","folders") else "similarity"
@@ -667,7 +661,6 @@ class Window(QMainWindow):
         self.project_label.setText(str(self.project))
         self.roots_list.clear()
         self.roots_list.addItems([str(root) for root in roots])
-        self.model.setCurrentIndex(1 if model_key.startswith("demo:") else 0)
         self.view_mode = view
         if hasattr(self,'timeline_toggle'):
             self.timeline_toggle.setChecked(False)
@@ -718,7 +711,7 @@ class Window(QMainWindow):
         self.analysis_options_toggle.setVisible(not folders)
         self.analysis_options.setVisible(not folders and self.analysis_options_toggle.isChecked())
         self.timeline_toggle.setEnabled(self.project is not None)
-        for widget in (self.model,self.device,self.download_button,self.rebuild_button):
+        for widget in (self.device,self.download_button,self.rebuild_button):
             widget.setEnabled(not folders and not self.busy())
         self.update_button.setText(tr('Ordner aktualisieren') if folders else tr('Bilderkarte aktualisieren'))
         self.mapping_title.setText(tr('ORDNERKARTE') if folders else tr('BILDER ANORDNEN'))
@@ -753,13 +746,10 @@ class Window(QMainWindow):
     def refresh_model_state(self, *_):
         loaded = bool(self.encoder_cache and self.encoder_cache[:2] == ("siglip", self.device.currentData()))
         ready = loaded or weights_available(self.project / "models" if self.project else None)
-        color = self.model.currentData() == 'color'
         folders = self.view_mode == 'folders'
         self.download_button.setText(tr('Bildmodell herunterladen …'))
         if folders:
             message = tr('Für die Ordnerkarte ist keine KI nötig.')
-        elif color:
-            message = tr('Farbdemo aktiv · vergleicht nur Bildfarben.')
         elif loaded:
             message = tr('Bildanalyse bereit.')
         elif ready:
@@ -768,12 +758,10 @@ class Window(QMainWindow):
             message = tr('Für die Bildanalyse zuerst das Bildmodell herunterladen.')
         if hasattr(self, 'image_model_status'):
             self.image_model_status.setText(message)
-            self.download_button.setVisible(not ready and not color and not folders)
-        return ready or color or folders
+            self.download_button.setVisible(not ready and not folders)
+        return ready or folders
 
-    def get_encoder(self, mode, device, download=False):
-        if mode == "color":
-            return ColorEncoder()
+    def get_encoder(self, device, download=False):
         if self.encoder_cache and self.encoder_cache[:2] == ("siglip", device):
             self.events.progress.emit(tr('KI-Modell bereits geladen; wird für dieses Projekt wiederverwendet.'))
             self.events.metrics.emit(PhaseProgress("model_ready", tr('KI-Modell bereit · wiederverwendet'), 1, 1, ""))
@@ -850,8 +838,8 @@ class Window(QMainWindow):
         self.current_progress = PhaseProgress("preparing", tr('Vorbereitung'), unit="")
         self.progress_timer.start()
         self.refresh_progress()
-        project, mode, device = self.project, self.model.currentData(), self.device.currentData()
-        for button in (self.add_button, self.download_button, self.update_button, self.rebuild_button, self.model, self.device):
+        project, device = self.project, self.device.currentData()
+        for button in (self.add_button, self.download_button, self.update_button, self.rebuild_button, self.device):
             button.setEnabled(False)
         self.cancel_button.setEnabled(True)
         self.progress.setRange(0, 0)
@@ -890,13 +878,13 @@ class Window(QMainWindow):
                     result = run_folder_import(project,self.cancel_event.is_set,
                         self.events.progress.emit,self.events.metrics.emit)
                 elif kind == "download":
-                    encoder = self.get_encoder("siglip", device, download=True)
+                    encoder = self.get_encoder(device, download=True)
                     result = {"message": tr('Bildanalyse bereit. Jetzt »Bilderkarte aktualisieren« wählen.')}
                 else:
                     if self.cancel_event.is_set():
                         result = {"cancelled": True}
                     else:
-                        encoder = self.get_encoder(mode, device)
+                        encoder = self.get_encoder(device)
                         result = run(project, encoder, self.cancel_event.is_set, self.events.progress.emit,
                                      rebuild=kind == "rebuild", metrics=self.events.metrics.emit)
                         if selected_view=="free" and not result.get("cancelled"):
@@ -958,7 +946,7 @@ class Window(QMainWindow):
         self.bridge.timelineReady.emit()
         self.progress_timer.stop()
         self.refresh_model_state()
-        for button in (self.add_button, self.download_button, self.update_button, self.rebuild_button, self.model, self.device):
+        for button in (self.add_button, self.download_button, self.update_button, self.rebuild_button, self.device):
             button.setEnabled(True)
         self.cancel_button.setEnabled(False)
         result = json.loads(payload) if payload else {}

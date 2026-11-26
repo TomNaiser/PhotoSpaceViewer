@@ -14,7 +14,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from atlas import desktop, i18n, text_search
 from atlas.catalog import Catalog
-from atlas.embedding import ColorEncoder, MODEL_KEY
+from atlas.embedding import MODEL_KEY
+from scripts.verification_support import SyntheticEncoder
 from atlas.pipeline import run
 from atlas.free_layout import prepare_free_view
 from atlas.folder_layout import prepare_folder_view
@@ -28,7 +29,7 @@ for index in range(6):
     Image.new('RGB', (180,120), (30+index*35, 80, 200-index*20)).save(source / f'Bild ü {index}.png')
 with Catalog(project) as c:
     c.add_root(source)
-run(project, ColorEncoder(), rebuild=True)
+run(project, SyntheticEncoder(), rebuild=True)
 prepare_free_view(project)
 prepare_folder_view(project)
 with Catalog(project) as c:
@@ -92,7 +93,7 @@ for language in ('de','en'):
     assert window.search_dock.query.parentWidget() is window.sidebar.widget()
     assert window.analysis_options.isHidden() and window.log.isHidden()
     assert window.cancel_button.isHidden() and window.progress.isHidden()
-    # Model preparation is a separate action, while the color demo needs none.
+    # Image model setup remains explicit; no alternative demo model is exposed.
     original_weights = desktop.weights_available
     desktop.weights_available = lambda *args: False
     window.set_view_mode('similarity')
@@ -100,10 +101,7 @@ for language in ('de','en'):
     assert window.download_button.isVisible() and not window.update_button.isEnabled()
     window.analysis_options_toggle.click()
     assert window.analysis_options.isVisible()
-    window.model.setCurrentIndex(1)
-    assert window.update_button.isEnabled() and window.download_button.isHidden()
-    window.model.setCurrentIndex(0)
-    assert not window.update_button.isEnabled() and window.download_button.isVisible()
+    assert not hasattr(window, 'model')
     window.analysis_options_toggle.click()
     desktop.weights_available = original_weights
     window.refresh_view_controls()

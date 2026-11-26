@@ -5,6 +5,15 @@ __pycache__/
 .atlas-work/
 build/
 dist/
+/.env
+/.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
 /References/Prototype/
 
 # Generated dependencies belong in build outputs, never in the source tree.

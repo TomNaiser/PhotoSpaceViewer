@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from atlas.catalog import Catalog
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.imaging import load_rgb
 from atlas.layout import _free_cell, _reference
 from atlas.pipeline import run
@@ -25,7 +25,7 @@ def test_small_collections(tmp_path, count):
         Image.new("RGB", (60 + i, 90), (i*60, 50, 180)).save(source / f"{i}.png")
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    report = run(project, ColorEncoder())
+    report = run(project, SyntheticEncoder())
     assert report["total"]["mapped"] == count
     with Catalog(project, readonly=True) as catalog:
         rows = list(catalog.mapped())
@@ -60,7 +60,7 @@ def tiled(tmp_path):
     Image.fromarray(pixels).save(source / "pixels.png")
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     return project, pixels
 
 
@@ -82,7 +82,7 @@ def test_exif_orientation_matches_native_tiles(tmp_path):
     image.save(source / "rotated.jpg", exif=exif)
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project, readonly=True) as catalog:
         row = catalog.db.execute("SELECT width,height FROM images").fetchone()
         assert tuple(row) == (256, 512)
@@ -139,7 +139,7 @@ def test_cell_bounds_fit_portrait_and_landscape(tmp_path):
     Image.new("RGB", (300, 100)).save(source / "landscape.png")
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project, readonly=True) as catalog:
         for row in catalog.db.execute("SELECT x0,x1,y0,y1 FROM bounds"):
             assert row[1] - row[0] <= 256.01
@@ -164,7 +164,7 @@ def test_small_original_uses_lossless_pixels_at_highest_level(tmp_path):
     Image.fromarray(pixels).save(source / "small.png")
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    run(project, ColorEncoder())
+    run(project, SyntheticEncoder())
     with Catalog(project, readonly=True) as catalog:
         info = manifest(catalog)
     data = TileRenderer(project).render(info["revision"], info["maxLevel"], 0, 0)

@@ -32,32 +32,24 @@ benötigten Dateien und Original-Lizenzen gelangen ins fertige Wheel. Qt
 WebChannel kommt zur Laufzeit aus dem separat installierten PySide6/Qt-Paket.
 Der laufende Bildbetrachter lädt keine Bibliotheken aus dem Internet.
 
-## Direkt aus GitHub installieren
+## Aus GitHub beziehen
 
-Nach der Veröffentlichung, mit installiertem Python und Git. Die Adresse ist
-ein **Platzhalter**, solange noch kein GitHub-Repository existiert:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "git+https://github.com/DEINNAME/PhotoSpaceViewer.git"
-.\.venv\Scripts\photospaceviewer.exe gui
-```
-
-Für feste Veröffentlichungen einen vorhandenen Versions-Tag oder vollständigen
-Commit anhängen (`.git@VERSION`). Es wurde kein Remote angelegt und nichts
-hochgeladen. Ältere lokale Commits enthalten weiterhin die damals mitgeführten
-Browserdateien; die Historie wird durch diese Umstellung nicht umgeschrieben.
+Auf der Repository-Seite **Code → Download ZIP** wählen und das Archiv entpacken,
+oder die dort angezeigte Clone-Adresse verwenden. Danach im entpackten bzw.
+geklonten Hauptverzeichnis wie oben installieren. Ein Quellarchiv benötigt keine
+bereits vorbereitete `.venv`, kein lokales Testprojekt und keine Modellgewichte.
+Die Einrichtung erstellt diese Umgebung erst; Modelle werden separat bereitgestellt.
 
 ## Textsuche freiwillig auswählen oder später ergänzen
 
-Bei der Installation aus dem Repository `python -m pip install ".[text]"`
-statt `python -m pip install .` verwenden. Bei einer bestehenden Installation
+Bei der Installation aus dem Repository `.\.venv\Scripts\python.exe -m pip install ".[text]"`
+statt `.\.venv\Scripts\python.exe -m pip install .` verwenden. Bei einer bestehenden Installation
 kann derselbe Befehl später ausgeführt werden. Anschließend in der Anwendung
 links **Bilder suchen → Textsuche einrichten → Textmodell bereitstellen** wählen: separater, ausdrücklich
 bestätigter Download von rund 1,55 GB, einmalig für alle Projekte. Die
 Standardinstallation lädt keine Textgewichte. Befehle für eine reine
 Nachinstallation der Bibliotheken und vollständige Bedienung:
-[Optionale Textsuche](TEXT_SEARCH.md).
+[Textsuche im Handbuch](../README.md#4-bilder-mit-text-finden).
 
 ## CPU oder NVIDIA-Grafikkarte
 
@@ -72,7 +64,7 @@ Für eine bewusst gewählte CPU-Paketvariante zuerst PyTorch installieren:
 Für den bisher geprüften CUDA-13.0-Stand alternativ die Quelle
 `https://download.pytorch.org/whl/cu130` verwenden; ein kompatibler NVIDIA-Treiber
 bleibt Voraussetzung. Den bisherigen vollständigen Entwicklungs-/Teststand
-installiert `pip install -r requirements-lock-cu130.txt`. Diese Datei enthält
+installiert `.\.venv\Scripts\python.exe -m pip install -r requirements-lock-cu130.txt`. Diese Datei enthält
 auch Testwerkzeuge und ist Windows-/CUDA-spezifisch.
 
 ## HEIC nachträglich vom Drittanbieter installieren
@@ -96,8 +88,8 @@ Decoder installiert.
 ## Quellarchiv und Wheel bauen
 
 ```powershell
-python -m pip install "build==1.4.0"
-python scripts/build_package.py
+.\.venv\Scripts\python.exe -m pip install "build==1.4.0"
+.\.venv\Scripts\python.exe scripts/build_package.py
 ```
 
 Ergebnis unter `dist/`: Quellarchiv (`.tar.gz`) und installierbares Wheel
@@ -108,7 +100,7 @@ Lizenztexte, aber keine Python-/Qt-/CUDA-Binärbibliotheken, Modellgewichte oder
 HEIC-Decoder. Die Python-Abhängigkeiten bezieht pip bei der Installation separat.
 
 ```powershell
-python -m pip install dist/photospaceviewer-0.1.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install dist/photospaceviewer-0.1.0-py3-none-any.whl
 ```
 
 Im Quellstand liegen nur Bauregeln, Quellenhinweise und Lizenztexte der
@@ -117,14 +109,14 @@ Browserbibliotheken, keine kopierten JavaScript-/CSS-Programmdateien.
 ## Entwicklung und vorbereiteter Offline-Bau
 
 ```powershell
-python -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
 ```
 
 Die bearbeitbare Installation bereitet die Browserdateien ebenfalls vor, unter
 `.atlas-work/web-assets`. Wer die Quellen direkt ohne Installation ausführt:
 
 ```powershell
-python scripts/prepare_web_assets.py
+.\.venv\Scripts\python.exe scripts/prepare_web_assets.py
 ```
 
 Die Anbieterarchive liegen unter `.atlas-work/provider-downloads`, alternativ im
@@ -138,3 +130,20 @@ Python-Pakete bereits verfügbar sein.
 Nach Einrichtung und ausdrücklicher Modellbereitstellung arbeitet die
 Bildverarbeitung offline. Die optionale Straßenkarte kann Internet benötigen.
 Fotos und Projektpfade werden beim Paketbau nicht verwendet.
+
+
+Für einen Offline-Bau aus dem Quellarchiv den vorbereiteten Archivcache mit
+absolutem Pfad angeben. Das Wheel wird in einem temporären Quellverzeichnis gebaut:
+
+```powershell
+$env:BILDERATLAS_BUILD_CACHE = (Resolve-Path .atlas-work/provider-downloads).Path
+$env:BILDERATLAS_BUILD_OFFLINE = '1'
+.\.venv\Scripts\python.exe -m build --no-isolation --outdir dist
+.\.venv\Scripts\python.exe scripts/verify_package.py dist
+```
+
+`--no-isolation` setzt bereits installierte Bauwerkzeuge voraus, zum Beispiel
+über `.\.venv\Scripts\python.exe -m pip install -e ".[test,build]"`. Ein vollständig
+frischer Rechner mit Abhängigkeitsdownloads ist weiterhin eine eigene Abnahme.
+Das Quellarchiv enthält die verlinkten Handbuch- und Lizenznachweise; das Wheel
+enthält nur die Anwendung mit Laufzeitressourcen, keine Test-/Benchmark-Helfer.

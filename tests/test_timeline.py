@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from atlas.catalog import Catalog
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.folder_layout import arrange_folders
 from atlas.free_layout import prepare_free_view
 from atlas.pipeline import run
@@ -31,7 +31,7 @@ def dated_project(tmp_path):
         Image.new('RGB',(256,256),color).save(source/f'{name}.jpg',exif=exif)
     with Catalog(project) as c:
         c.add_root(source)
-    run(project,ColorEncoder())
+    run(project,SyntheticEncoder())
     prepare_free_view(project)
     with Catalog(project) as c:
         arrange_folders(c)

@@ -1,6 +1,6 @@
 # Lokaler Betrieb
 
-Die Anwendung hat keinen Bilder-Upload, kein Cloud-Inferenz-API und keine Analyse-Telemetrie. Bildinhalte, Pfade, Merkmalsvektoren und Ähnlichkeitskarten bleiben lokal. Eine ausdrücklich per Ortsklick aufgerufene Straßenkarte benötigt Internet; ihr Anbieter erhält IP-Adresse und angeforderte Kartenausschnitte. Die Entwicklung und alle bisherigen Prüfungen verwenden ausschließlich erzeugte Bilder bzw. Vektoren; persönliche Fotoordner wurden nicht durchsucht.
+Die Anwendung hat keinen Bilder-Upload, kein Cloud-Inferenz-API und keine Analyse-Telemetrie. Bildinhalte, Pfade, Merkmalsvektoren und Ähnlichkeitskarten bleiben lokal. Eine ausdrücklich per Ortsklick aufgerufene Straßenkarte benötigt Internet; ihr Anbieter erhält IP-Adresse und angeforderte Kartenausschnitte.
 
 ## Netzwerkgrenzen
 
@@ -36,4 +36,4 @@ Die öffentlichen KI-Gewichte liegen getrennt und projektübergreifend unter `%L
 - Browser-URL-Filter akzeptiert den eigenen Loopback-Pfad und verwirft fremde Hosts, Dateizugriffe und andere Sitzungspfade.
 - Echte SigLIP-2-Inferenz nach der Bereitstellung mit `local_files_only=True`, einschließlich CPU-/GPU-Vergleich, ohne Internetfreigabe ausgeführt.
 
-Lizenzstand und die erlaubte CUDA-Ausnahme stehen in `THIRD_PARTY.md`. Der eigene Anwendungscode steht unter der [MIT-Lizenz](../LICENSE), Copyright (c) 2026 Thomas Naiser. Die [Hinweise zu Fremdsoftware](../NOTICE.md) grenzen davon abweichende Lizenzbedingungen ausdrücklich ab.
+Lizenzhinweise zur GPU-Unterstützung stehen in `THIRD_PARTY.md`. Der eigene Anwendungscode steht unter der [MIT-Lizenz](../LICENSE), Copyright (c) 2026 Thomas Naiser. Die [Hinweise zu Fremdsoftware](../NOTICE.md) grenzen davon abweichende Lizenzbedingungen ausdrücklich ab.

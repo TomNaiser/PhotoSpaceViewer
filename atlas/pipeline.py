@@ -15,6 +15,7 @@ from .imaging import fingerprint, load_rgb, thumbnail
 from .layout import arrange
 from .progress import PhaseProgress
 from .heic import readable_rows, MISSING_MESSAGE
+from .embedding import MODEL_KEY
 
 EXTENSIONS = {".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".webp", ".bmp", ".tif", ".tiff",
               ".gif", ".avif", ".heic", ".heif", ".heics", ".heifs", ".hif"}
@@ -131,6 +132,10 @@ def _run(project, encoder, cancel, progress, rebuild, batch_size, metrics):
     report = {"encoded": 0, "reused": 0, "failed": 0, "cancelled": False, "timings": {}}
     with Catalog(project) as catalog:
         previous_model = catalog.meta("model")
+        # Previously saved colour-only projects remain readable. Updating is
+        # now an explicit conversion to the sole supported AI image model.
+        if previous_model and previous_model.startswith("demo:") and encoder.key == MODEL_KEY:
+            rebuild = True
         if previous_model and previous_model != encoder.key and not rebuild:
             raise ValueError(tr('Anderes Bildmodell: »Neu anordnen« verwenden, um die Karte vollständig neu zu berechnen.'))
         if not catalog.roots():

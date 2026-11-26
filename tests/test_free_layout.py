@@ -9,7 +9,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 
 from atlas.catalog import Catalog
-from atlas.embedding import ColorEncoder
+from scripts.verification_support import SyntheticEncoder
 from atlas.free_layout import prepare_free_view,current
 from atlas.layout_settings import DEFAULTS,normalize
 from atlas.packing import Placement,map_scale
@@ -64,7 +64,7 @@ def project(tmp_path):
         Image.new("RGB",(96,64),(i*75,140,90)).save(source/f"{i}.png")
     with Catalog(project) as catalog:
         catalog.add_root(source)
-    run(project,ColorEncoder())
+    run(project,SyntheticEncoder())
     return source,project
 
 
@@ -95,7 +95,7 @@ def test_append_preserves_free_positions_and_spacing(project):
     with Catalog(path) as catalog:
         original=[tuple(r) for r in catalog.db.execute("SELECT id,x,y FROM free_positions ORDER BY id")]
     Image.new("RGB",(64,96),(50,30,220)).save(source/"new.png")
-    run(path,ColorEncoder())
+    run(path,SyntheticEncoder())
     prepare_free_view(path)
     with Catalog(path) as catalog:
         assert [tuple(r) for r in catalog.db.execute("SELECT id,x,y FROM free_positions WHERE id<=3 ORDER BY id")]==original
@@ -171,7 +171,7 @@ def test_free_http_hit_native_pixels_and_empty_gap(tmp_path):
     Image.fromarray(pixels).save(source/'pixels.png')
     with Catalog(path) as catalog:
         catalog.add_root(source)
-    run(path,ColorEncoder())
+    run(path,SyntheticEncoder())
     prepare_free_view(path)
     with Catalog(path) as catalog:
         info=manifest(catalog,'free')

@@ -1,9 +1,23 @@
-from __future__ import annotations
-
+"""Synthetic fixtures for tests and benchmarks; never installed with the app."""
 from pathlib import Path
-
 import numpy as np
 from PIL import Image, ImageDraw
+
+
+class SyntheticEncoder:
+    """Explicitly non-semantic, offline demo and pipeline diagnostic."""
+
+    key = "test:rgb-histogram-8x3:exif-bg101720:l2-v1"
+    device = "CPU · synthetic test encoder"
+
+    def encode(self, images):
+        vectors = []
+        for image in images:
+            pixels = np.asarray(image.resize((64, 64))).reshape(-1, 3)
+            hist = np.concatenate([np.histogram(pixels[:, i], bins=8, range=(0, 256))[0]
+                                   for i in range(3)]).astype(np.float32)
+            vectors.append(hist / max(np.linalg.norm(hist), 1e-12))
+        return np.asarray(vectors, dtype=np.float32)
 
 
 def generate(directory, count=180):

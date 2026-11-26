@@ -16,7 +16,8 @@ with Catalog(project) as catalog:
     catalog.add_root(source)
 app = QApplication([])
 window = Window(project)
-window.model.setCurrentIndex(1)
+from scripts.verification_support import SyntheticEncoder
+window.get_encoder = lambda device, download=False: SyntheticEncoder()
 window.show()
 started = time.monotonic()
 events = []

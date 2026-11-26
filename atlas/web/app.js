@@ -203,7 +203,7 @@ async function reloadAtlas(view=currentView) {
     byId("stats").textContent = `${imageText} · ${sourceText}`;
     byId("empty").hidden = info.mapped > 0;
     byId("notice").textContent = view === "folders" ? (info.stale ? tr("Ordnerkarte aktualisieren, um Änderungen zu übernehmen.") : "") :
-      [info.model?.startsWith("demo:") ? tr("FARBDEMO · Gruppierung nach Farbe, ohne semantisches KI-Modell") : "",
+      [info.model?.startsWith("demo:") ? tr("Ältere Bildmerkmale: Mit »Bilderkarte aktualisieren« auf KI umstellen.") : "",
        info.pending ? tr('{count} neue/geänderte Bilder: Für die Ähnlichkeitskarte »Kartieren / Aktualisieren« ausführen.',{count:info.pending.toLocaleString(locale)}) : ""].filter(Boolean).join(" · ");
     if(info.searchActive) byId('notice').textContent=[byId('notice').textContent,tr('Suchfilter aktiv')].filter(Boolean).join(' · ');
     byId("empty").querySelector("p").textContent=view === "folders" ? tr("Fotoordner hinzufügen und mit »Ordner aktualisieren« einlesen. Für diese Ansicht ist kein KI-Modell erforderlich.") : tr("Fotoordner hinzufügen und kartieren. Ähnliche Motive finden ihren Platz nebeneinander.");

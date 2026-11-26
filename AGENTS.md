@@ -1,4 +1,4 @@
-# ImageViewer
+# PhotoSpaceViewer
 
 ## Arbeitsweise
 
@@ -18,7 +18,7 @@
 - Die freie Karte verwendet ungerundete Projektionspunkte und Rechteck-Kollisionsprüfung ohne Rasterquantisierung. Auch identische Zielpunkte und geänderte Seitenverhältnisse dürfen keine Überlappung verursachen. Neue Bilder erhalten freie Plätze unter Erhalt vorhandener Positionen. Alte Projekte aus der gespeicherten numerischen Referenz übernehmen, ohne KI-Inferenz oder Raster-Neuberechnung.
 - Expertenparameter je Projekt validieren und speichern. Defaults setzen zunächst Eingabefelder zurück; erst Anwenden berechnet neu. UMAP-Parameter verwenden gespeicherte Vektoren, Abstand und Maßstab verändern ausschließlich die freie Geometrie. Fortschritt und Abbruch wie beim Import anbieten.
 - GPU-Beschleunigung optional erkennen und einen funktionsfähigen CPU-Pfad anbieten. Modellgewichte nur durch eine erkennbare Nutzeraktion herunterladen; Bildinhalte lokal verarbeiten.
-- Modellgewichte lokal und projektübergreifend je Modellrevision speichern; vorhandene Projektgewichte ohne erneuten Download übernehmen. Das geladene KI-Modell beim Projektwechsel und bei Verwendung der Farbdemo erhalten. Bildmerkmale und Karten bleiben projektspezifisch.
+- Modellgewichte lokal und projektübergreifend je Modellrevision speichern; vorhandene Projektgewichte ohne erneuten Download übernehmen. Das geladene KI-Modell beim Projektwechsel erhalten. Bildmerkmale und Karten bleiben projektspezifisch.
 - Überblick und Detail unterscheiden: tiefer Zoom muss tatsächlich höhere Bildauflösung nachladen. Vergrößerte Vorschaubilder nicht als Pixelansicht bezeichnen.
 
 ## Verifikation
