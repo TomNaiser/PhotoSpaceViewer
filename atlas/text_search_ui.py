@@ -44,6 +44,12 @@ class TextSearchDock(QDockWidget):
         self.stop.clicked.connect(window.cancel)
         row.addWidget(self.stop)
         layout.addLayout(row)
+        self.image_reference = None
+        self.reference_label = QLabel()
+        self.reference_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.reference_label.setWordWrap(True)
+        self.reference_label.hide()
+        layout.addWidget(self.reference_label)
         threshold_row = QHBoxLayout()
         threshold_row.addWidget(QLabel(tr('Mindestähnlichkeit')), 1)
         self.auto_threshold = QCheckBox(tr('Auto'))
@@ -96,7 +102,9 @@ class TextSearchDock(QDockWidget):
         installed = text_search.available()
         cached = self.window.text_encoder_cache is not None
         ready = cached or text_search.weights_available()
-        if not installed:
+        if self.image_reference is not None:
+            self.state.setText(tr('Bildähnlichkeit funktioniert ohne Textmodell.'))
+        elif not installed:
             self.state.setText(tr('Textsuche ist nicht installiert. Der Bildbetrachter funktioniert ohne diese Erweiterung.'))
         elif not ready:
             self.state.setText(tr('Erweiterung installiert. Textmodell noch nicht vorhanden (ca. 1,55 GB Download, einmalig für alle Projekte).'))
@@ -152,8 +160,20 @@ class TextSearchDock(QDockWidget):
             self.results.scrollToTop()
             self.window.start_job('text_search')
 
+    def begin_image_search(self, image_id, name):
+        self.clear_results()
+        self.image_reference = image_id
+        self.reference_label.setText(tr('Ähnlich zu: {p0}', p0=name))
+        self.reference_label.show()
+        self.summary.setText(tr('Ähnliche Bilder werden gesucht …'))
+        self.show()
+        self.raise_()
+        self.refresh()
+
     def clear_results(self, refresh_atlas=True):
         self.last_result = None
+        self.image_reference = None
+        self.reference_label.hide()
         self.only_hits.blockSignals(True)
         self.only_hits.setChecked(False)
         self.only_hits.blockSignals(False)
@@ -166,6 +186,10 @@ class TextSearchDock(QDockWidget):
 
     def show_results(self, result):
         self.last_result = result
+        self.image_reference = result.get('reference_id')
+        if self.image_reference is not None:
+            self.reference_label.setText(tr('Ähnlich zu: {p0}', p0=result['query']))
+        self.reference_label.setVisible(self.image_reference is not None)
         self.update_automatic_threshold()
         self.refresh()
 

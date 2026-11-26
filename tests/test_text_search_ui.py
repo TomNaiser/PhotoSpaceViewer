@@ -164,3 +164,25 @@ def test_ready_panel_has_compact_summary_and_tooltip_help(panel, app):
     assert len(panel.summary.text()) < 45 and '\n' not in panel.summary.text()
     assert 'first' in panel.summary.toolTip()
     assert panel.results.toolTip() and panel.query.toolTip()
+
+
+def test_image_results_work_without_text_extension_and_show_reference(panel, app, monkeypatch):
+    monkeypatch.setattr(text_search, 'available', lambda: False)
+    monkeypatch.setattr(text_search, 'weights_available', lambda: False)
+    panel.begin_image_search(500, 'reference <photo>.png')
+    assert not panel.reference_label.isHidden()
+    assert 'reference <photo>.png' in panel.reference_label.text()
+    assert panel.reference_label.textFormat() == Qt.TextFormat.PlainText
+    assert not panel.search.isEnabled()
+    found = results('reference <photo>.png')
+    found['reference_id'] = 500
+    panel.auto_threshold.setChecked(False)
+    panel.threshold.setValue(-1)
+    panel.show_results(found)
+    assert panel.results.count() == 100
+    assert panel.image_reference == 500
+    assert 'ohne Textmodell' in panel.state.text()
+    panel.show_results(results('new text query'))
+    assert panel.reference_label.isHidden() and panel.image_reference is None
+    panel.clear_results()
+    assert panel.reference_label.isHidden() and panel.image_reference is None

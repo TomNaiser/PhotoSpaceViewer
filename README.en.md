@@ -129,6 +129,20 @@ Adding images preserves existing positions in the similarity layouts. Folder
 regions can be rearranged when their contents change. Click a folder label to
 zoom into it. Nearby neighbours are more meaningful than distances between remote clusters.
 
+### Find images similar to an example
+
+Right-click an analysed image and choose **Find similar images**. This works in
+the image grid, similarity map, folder view, and the context menu of a search result.
+
+The panel shows **Similar to: filename** and ranks other images by similarity;
+the reference image itself is excluded. **Auto**, the minimum similarity, and
+**Only search results in atlas** work as with text search. Click a result to locate
+it on the map; right-click it to continue searching from that image.
+
+Image search reuses stored AI features and needs no text model, new weights, or
+additional image analysis. If features are missing, use **Update image map** first.
+Searching does not change image positions.
+
 ### 4. Find images with text
 
 To add the optional libraries later, run this in the repository root:

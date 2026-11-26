@@ -161,18 +161,23 @@ def validate_query(query):
     return query.strip()
 
 
-def rank_vectors(catalog, query, limit=100, cancel=lambda: False, metrics=lambda update: None, collect_scores=False):
+def rank_vectors(catalog, query, limit=100, cancel=lambda: False, metrics=lambda update: None, collect_scores=False,
+                 exclude_id=None):
     """Read at most 256 vectors at once and keep only the requested best hits."""
     if not isinstance(limit, int) or not 1 <= limit <= 200:
         raise ValueError(tr('Die Trefferzahl muss zwischen 1 und 200 liegen.'))
     query = np.asarray(query, dtype=np.float32)
-    if query.shape != (768,) or not np.isfinite(query).all() or np.linalg.norm(query) < 1e-12:
-        raise ValueError(tr('Ungültiger Textvektor.'))
-    query = query / np.linalg.norm(query)
+    norm = np.linalg.norm(query)
+    if query.shape != (768,) or not np.isfinite(query).all() or not np.isfinite(norm) or norm < 1e-12:
+        raise ValueError(tr('Ungültiger Suchvektor.'))
+    query = query / norm
     parameters = (MODEL_KEY,)
     condition = "active=1 AND model=? AND vector IS NOT NULL"
+    if exclude_id is not None:
+        condition += " AND id<>?"
+        parameters += (exclude_id,)
     total = catalog.db.execute(f"SELECT count(*) FROM images WHERE {condition}", parameters).fetchone()[0]
-    if not total:
+    if not total and exclude_id is None:
         raise ValueError(tr('Keine passenden SigLIP-2-Bildmerkmale vorhanden. Zuerst mit KI-Semantik kartieren.'))
     cursor = catalog.db.execute(f"SELECT id,path,thumb,vector FROM images WHERE {condition} ORDER BY id", parameters)
     best, scanned, invalid = [], 0, 0
@@ -210,6 +215,25 @@ def rank_vectors(catalog, query, limit=100, cancel=lambda: False, metrics=lambda
     result = {"hits": hits, "scanned": scanned, "invalid": invalid}
     if all_scores is not None:
         result['scores'] = all_scores
+    return result
+
+
+def similar_images(project, image_id, limit=100, cancel=lambda: False,
+                   metrics=lambda update: None, collect_scores=False):
+    """Compare saved image vectors only; no model, photo decode or project writes."""
+    check_cancel(cancel)
+    if isinstance(image_id, bool) or not isinstance(image_id, int) or image_id < 1:
+        raise ValueError(tr('Ungültiges Referenzbild.'))
+    with Catalog(project, readonly=True) as catalog:
+        row = catalog.image(image_id)
+        if row is None:
+            raise ValueError(tr('Referenzbild nicht mehr im Projekt vorhanden.'))
+        blob = row['vector']
+        if row['model'] != MODEL_KEY or not isinstance(blob, bytes) or len(blob) != 768 * 4:
+            raise ValueError(tr('Für dieses Bild fehlen passende KI-Merkmale. Zuerst die Bilderkarte aktualisieren.'))
+        result = rank_vectors(catalog, np.frombuffer(blob, dtype=np.float32), limit,
+                              cancel, metrics, collect_scores, exclude_id=image_id)
+        result.update(query=Path(row['path']).name, reference_id=image_id, image_model=MODEL_KEY)
     return result
 
 

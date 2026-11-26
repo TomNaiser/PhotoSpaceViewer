@@ -178,6 +178,7 @@ class Window(QMainWindow):
         self.metadata_dialog_request=0
         self.encoder_cache = None
         self.text_encoder_cache = None
+        self.image_search_id = None
         self.view_mode = "similarity"
         self.recent_projects = RecentProjects()
         self.job_started = None
@@ -852,12 +853,18 @@ class Window(QMainWindow):
         selected_view = self.view_mode
         requested_settings={key:field.value() for key,field in self.expert_fields.items()}
         query = self.search_dock.query.text()
+        reference_id = self.image_search_id
 
         def work():
             try:
                 if kind == 'text_download':
                     encoder = self.get_text_encoder(device, download=True)
                     result = {'message': tr('Textsuche bereit. Suchphrase links unter »Bilder suchen« eingeben.')}
+                elif kind == 'image_search':
+                    found = text_search.similar_images(project, reference_id,
+                        cancel=self.cancel_event.is_set, metrics=self.events.metrics.emit, collect_scores=True)
+                    found['score_set'] = self.server.search_scores.put(found.pop('scores'))
+                    result = {'search': found, 'message': tr('Bildsuche abgeschlossen')}
                 elif kind == 'text_search':
                     with Catalog(project, readonly=True) as catalog:
                         if not catalog.db.execute('SELECT 1 FROM images WHERE active=1 AND model=? AND vector IS NOT NULL LIMIT 1', (text_search.MODEL_KEY,)).fetchone():
@@ -903,7 +910,8 @@ class Window(QMainWindow):
                             result['cancelled']=True
                 self.events.finished.emit(json.dumps(result, ensure_ascii=False), "")
             except ModelLoadCancelled:
-                self.events.finished.emit(json.dumps({"cancelled": True, "message": tr('Modellladen abgebrochen.')}), "")
+                message = tr('Suche abgebrochen.') if kind in ('text_search', 'image_search') else tr('Modellladen abgebrochen.')
+                self.events.finished.emit(json.dumps({"cancelled": True, "message": message}), "")
             except Exception as error:
                 self.events.finished.emit("", str(error))
                 traceback.print_exc()
@@ -984,9 +992,11 @@ class Window(QMainWindow):
             for message in result.get("scan", {}).get("errors", []):
                 self.log.appendPlainText(message)
         self.restore_job_controls()
-        if self.active_job not in ('text_search', 'text_download'):
+        if self.active_job not in ('text_search', 'text_download', 'image_search'):
             self.page.runJavaScript(f"window.setAtlasView && window.setAtlasView({json.dumps(self.view_mode)})")
-        if self.active_job in ('text_search', 'text_download') and not error:
+        if self.active_job == 'image_search' and not error:
+            self.search_dock.results.setFocus(Qt.FocusReason.OtherFocusReason)
+        elif self.active_job in ('text_search', 'text_download') and not error:
             self.search_dock.query.setFocus(Qt.FocusReason.OtherFocusReason)
         else:
             self.web.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -1008,6 +1018,10 @@ class Window(QMainWindow):
                 self.show_image_menu(row)
             elif action == 'exif':
                 self.show_exif(row)
+            elif action == 'similar' and not self.busy():
+                self.image_search_id = int(row['id'])
+                self.search_dock.begin_image_search(self.image_search_id, path.name)
+                self.start_job('image_search')
             elif action == "reveal":
                 reveal_original(path)
         except OSError as error:
@@ -1041,6 +1055,12 @@ class Window(QMainWindow):
         self.metadata_menu=menu
         self.metadata_sequence+=1
         self.metadata_menu_request=self.metadata_sequence
+        similar = menu.addAction(tr('Ähnliche Bilder finden'), lambda:self.image_action(row['id'], 'similar'))
+        can_search = row['model'] == text_search.MODEL_KEY and isinstance(row['vector'], bytes) and len(row['vector']) == 768 * 4
+        similar.setEnabled(not self.busy() and can_search)
+        if not can_search:
+            similar.setToolTip(tr('Für dieses Bild fehlen passende KI-Merkmale. Zuerst die Bilderkarte aktualisieren.'))
+        menu.addSeparator()
         menu.addSection(tr('Aufnahmeinformationen'))
         date=menu.addAction(tr('Aufnahmedatum wird gelesen …'));date.setEnabled(False)
         place=menu.addAction(tr('Aufnahmeort wird gelesen …'));place.setEnabled(False)

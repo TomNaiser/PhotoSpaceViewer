@@ -145,6 +145,22 @@ Bildpositionen global neu zu berechnen. Die Ordnerstruktur darf sich bei
 Inhaltsänderungen neu aufteilen. Ordnernamen anklicken, um hineinzu zoomen.
 Nahe Nachbarn sind aussagekräftiger als der Abstand zwischen weit entfernten Gruppen.
 
+### Ähnliche Bilder wie ein Beispiel finden
+
+Auf ein bereits analysiertes Bild rechtsklicken und **Ähnliche Bilder finden**
+wählen. Das funktioniert im Bildraster, in der freien Karte, in der Ordneransicht
+und über das Kontextmenü eines Suchtreffers.
+
+Rechts steht **Ähnlich zu: Dateiname**. Die Liste zeigt die ähnlichsten anderen
+Bilder; das Ausgangsbild selbst wird nicht als Treffer aufgeführt. **Auto**,
+Mindestähnlichkeit und **Nur Suchtreffer im Atlas** funktionieren wie bei der
+Textsuche. Ein Klick zeigt einen Treffer auf der Karte; über dessen Rechtsklick
+kannst du die Suche mit diesem Bild fortsetzen.
+
+Diese Bildsuche verwendet gespeicherte KI-Merkmale und braucht kein Textmodell,
+keine neuen Gewichte und keine erneute Bildanalyse. Fehlen Merkmale, zuerst
+**Bilderkarte aktualisieren** ausführen. Die Suche ändert keine Bildpositionen.
+
 ### 4. Bilder mit Text finden
 
 Die Textsuche ist optional. Zur Nachinstallation im Repository-Verzeichnis:
