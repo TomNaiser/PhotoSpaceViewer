@@ -52,7 +52,8 @@ def verify(directory):
         dependencies = json.load(source.extractfile(root + '/build-support/web-dependencies.json'))
         for required in ('build_support.py', 'MANIFEST.in', 'pyproject.toml',
                          'Start-PhotoSpaceViewer.cmd', 'Start-Bilderatlas.cmd',
-                         'scripts/build_package.py', 'scripts/verify_package.py', 'docs/INSTALLATION.md'):
+                         'scripts/build_package.py', 'scripts/verify_package.py', 'docs/INSTALLATION.md',
+                         'SECURITY.md'):
             if root + '/' + required not in names:
                 raise ValueError('Missing source build input: ' + required)
         if any('/atlas/web/vendor/' in name and name.endswith(('.js', '.css')) for name in names):

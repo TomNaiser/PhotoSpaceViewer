@@ -360,12 +360,18 @@ Modellbereitstellung und die optionale Ortskarte nötig. Projektdateien enthalte
 private Pfade und Bildmerkmale; sie gehören nicht ins öffentliche Repository.
 [Datenschutzdetails](docs/PRIVACY.md).
 
+Hinweise zum vertraulichen Melden von Sicherheitsproblemen: [SECURITY.md](SECURITY.md).
+
 Eigener Code: [MIT](LICENSE), © 2026 Thomas Naiser. Fremdsoftware und Modellgewichte
 behalten ihre eigenen Lizenzen. [Fremdsoftware](docs/THIRD_PARTY.md),
 [Lizenznachweise und Grenzen](docs/THIRD_PARTY.md). Eine spätere gebündelte
 Windows-Distribution benötigt eine eigene Prüfung der tatsächlich beigefügten Komponenten.
 
 ## Kommandozeile und Entwicklung
+
+PhotoSpaceViewer wurde überwiegend mithilfe generativer KI entwickelt.
+Automatisierte Tests und manuelle Funktionsprüfungen begleiten die Entwicklung.
+Der KI-Einsatz ist keine Zusicherung der Fehlerfreiheit.
 
 Die Befehle werden im Repository-Hauptverzeichnis ausgeführt:
 

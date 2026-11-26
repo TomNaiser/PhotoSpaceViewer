@@ -330,12 +330,18 @@ for installation, explicitly requested model downloads, and the optional street
 map. Project files contain private paths and image features; do not publish them.
 [Privacy details](docs/PRIVACY.md).
 
+For confidential security reporting, see [SECURITY.md](SECURITY.md).
+
 Application code: [MIT](LICENSE), © 2026 Thomas Naiser. Dependencies and model
 weights retain their own licences. See [third-party notices](docs/THIRD_PARTY.md)
 and [licensing evidence and limits](docs/THIRD_PARTY.md). A future bundled
 Windows distribution needs its own review of the actual included components.
 
 ## Command line and development
+
+PhotoSpaceViewer was developed predominantly with the help of generative AI.
+Automated tests and manual functional checks accompany development.
+The use of AI does not guarantee that the software is free of defects.
 
 Run commands from the repository root:
 

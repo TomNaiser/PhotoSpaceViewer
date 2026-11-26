@@ -42,6 +42,9 @@ veraltete interne Notizen werden nicht ausgeliefert.
 - Suchqualität auf unterschiedlichen realen Bildbeständen und Sprachen.
 - Dauerhafte Bildschirm-FPS sowie physische Touch-/Stiftbedienung.
 - Zusätzliche Betriebssysteme und ein eigenständiger Binärinstaller.
+- Nach Anlage des öffentlichen Repositorys den vertraulichen Sicherheitsmeldeweg prüfen
+  und bei GitHub private Sicherheitsmeldungen aktivieren;
+  die Datei `SECURITY.md` allein schaltet den Meldeweg nicht frei.
 
 Neue Messungen müssen Datensatz, Softwareversionen und geeignete Hardwareangaben
 nennen; synthetische Rendererprüfungen sind keine Inferenzmessung mit Originalfotos.
@@ -153,3 +156,18 @@ in Installation und Datenschutz ausdrücklich von privaten Fotoquellen getrennt.
 Gesamt- und gezielte Teststände sind entsprechend den tatsächlich ausgeführten
 Läufen gekennzeichnet. Alle lokalen Dokumentverweise und 13 Abschnittsverweise
 erfolgreich geprüft; für diese Textänderungen war kein neuer Anwendungstest nötig.
+
+## KI-Hinweis und Sicherheitsmeldungen
+
+Beide READMEs benennen die überwiegende Entwicklung mit generativer KI sowie
+begleitende Tests und Funktionsprüfungen, ohne Fehlerfreiheit zuzusichern.
+Die verlinkte `SECURITY.md` beschreibt vertrauliche Meldungen auf GitHub und
+GitLab, einen datensparsamen Kontaktwunsch bei fehlendem privaten Meldeweg und
+die Pflege ohne zugesicherte Reaktionsfristen. Sie enthält keine private E-Mail.
+Die tatsächliche Einrichtung des Meldewegs bleibt nach Anlage des Remote-Repos
+zu prüfen. Die Sicherheitsdatei wird im Quellarchiv mitgeliefert und durch die
+Paketprüfung ausdrücklich verlangt.
+
+Nachweis: zehn gezielte Dokument-/Pakettests bestanden; lokale Dokumentverweise
+und 13 Abschnittslinks erfolgreich geprüft. Offline-Paketbau samt neuer
+Sicherheitsdatei und Paketprüfung erfolgreich. Keine Anwendung geändert.
