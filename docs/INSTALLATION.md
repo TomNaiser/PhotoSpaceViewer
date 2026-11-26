@@ -129,7 +129,10 @@ Python-Pakete bereits verfügbar sein.
 
 Nach Einrichtung und ausdrücklicher Modellbereitstellung arbeitet die
 Bildverarbeitung offline. Die optionale Straßenkarte kann Internet benötigen.
-Fotos und Projektpfade werden beim Paketbau nicht verwendet.
+Beim Paketbau werden keine persönlichen Fotoquellen oder Projektdateien
+eingelesen. Das Quellarchiv enthält die ausdrücklich bereitgestellten
+Dokumentations-Screenshots; deren Herkunft und bereinigte Pfadangaben sind in
+[Screenshot-Hinweise](images/README.md) beschrieben.
 
 
 Für einen Offline-Bau aus dem Quellarchiv den vorbereiteten Archivcache mit

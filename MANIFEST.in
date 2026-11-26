@@ -11,6 +11,9 @@ include docs/DEPENDENCY_LICENSES.json
 include docs/TEXT_DEPENDENCY_LICENSES.json
 include docs/images/README.md
 include docs/images/overview.png
+include docs/images/similarity-map.png
+include docs/images/similarity-detail.png
+include docs/images/map-settings.png
 include scripts/verification_support.py
 include build-support/web-dependencies.json
 include scripts/prepare_web_assets.py

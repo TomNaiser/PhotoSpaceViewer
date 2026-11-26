@@ -61,6 +61,11 @@ class Catalog:
                 version INTEGER NOT NULL,error TEXT,source TEXT
             );
             CREATE INDEX IF NOT EXISTS capture_dates ON image_dates(captured,id);
+            CREATE TABLE IF NOT EXISTS image_locations (
+                id INTEGER PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
+                size INTEGER NOT NULL,mtime INTEGER NOT NULL,latitude REAL,longitude REAL,
+                version INTEGER NOT NULL,error TEXT
+            );
             CREATE VIRTUAL TABLE IF NOT EXISTS bounds USING rtree(id, x0, x1, y0, y1);
             CREATE TABLE IF NOT EXISTS projection_points (id INTEGER PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS free_positions (id INTEGER PRIMARY KEY,x REAL NOT NULL,y REAL NOT NULL);

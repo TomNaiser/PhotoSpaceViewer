@@ -213,8 +213,8 @@ class Window(QMainWindow):
         layout.setContentsMargins(20, 22, 20, 20)
         title = QLabel("PhotoSpaceViewer")
         title.setObjectName("title")
+        title.setToolTip(tr('Deine Bilder. Dein Kartenraum.'))
         layout.addWidget(title)
-        layout.addWidget(QLabel(tr('Deine Bilder. Dein Kartenraum.')))
         project_row = QHBoxLayout()
         new_button = QPushButton(tr('Neues Projekt'))
         new_button.clicked.connect(self.new_project)
@@ -243,12 +243,6 @@ class Window(QMainWindow):
         self.mapping_title = QLabel(tr('BILDER ANORDNEN'))
         self.mapping_title.setObjectName('section-title')
         layout.addWidget(self.mapping_title)
-        self.analysis_help = QLabel(tr('Neue und geänderte Bilder analysieren und auf der Karte anordnen.'))
-        self.analysis_help.setWordWrap(True)
-        layout.addWidget(self.analysis_help)
-        self.image_model_status = QLabel()
-        self.image_model_status.setWordWrap(True)
-        layout.addWidget(self.image_model_status)
         self.download_button = QPushButton(tr('Bildmodell herunterladen …'))
         self.download_button.setObjectName('primary')
         self.download_button.setToolTip(tr('Lädt das Bildmodell einmalig für alle Projekte. Bilder bleiben lokal.'))
@@ -287,10 +281,8 @@ class Window(QMainWindow):
         layout.addSpacing(14)
         search_title = QLabel(tr('BILDER SUCHEN'))
         search_title.setObjectName('section-title')
+        search_title.setToolTip(tr('Beschreibe ein Motiv – auf Deutsch oder Englisch.'))
         layout.addWidget(search_title)
-        search_help = QLabel(tr('Beschreibe ein Motiv – auf Deutsch oder Englisch.'))
-        search_help.setWordWrap(True)
-        layout.addWidget(search_help)
         self.search_dock = TextSearchDock(self)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.search_dock)
         self.search_dock.hide()
@@ -340,7 +332,7 @@ class Window(QMainWindow):
         layout.addWidget(self.log)
         self.log.hide()
         layout.addStretch(1)
-        note = QLabel(tr('Alles lokal. Originale bleiben unverändert.\n\nNahe Bilder sind ähnlich. Abstände zwischen weit entfernten Gruppen sind keine verlässliche Skala.'))
+        note = QLabel(tr('Alles lokal. Originale bleiben unverändert.'))
         self.note = note
         note.setWordWrap(True)
         note.setObjectName("note")
@@ -411,9 +403,20 @@ class Window(QMainWindow):
             ("neighbors",tr('Vergleichsbilder'),(2,200),1),
             ("min_dist",tr('Auflockerung'),(0.,1.),.05),
             ("spread",tr('Streuung'),(.1,10.),.1),
+            ('time_weight',tr('Zeit-Einfluss (%)'),(0,100),10),
+            ('time_window_hours',tr('Zeitnähe (Stunden)'),(1,876600),1),
+            ('location_weight',tr('Orts-Einfluss (%)'),(0,100),10),
+            ('location_range_km',tr('Ortsnähe (km)'),(.1,20000),1),
             ("gap",tr('Bildabstand'),(0,128),4),
             ("scale",tr('Kartenmaßstab'),(.25,8.),.25)):
-            if key=='gap':
+            if key=='time_weight':
+                heading=QLabel(tr('Aufnahmezeit und -ort (optional)'))
+                heading.setObjectName('settings-section-title')
+                form.addRow(heading)
+                hint=QLabel(tr('Nur Kartenanordnung; Suchergebnisse bleiben unverändert.'))
+                hint.setWordWrap(True)
+                form.addRow(hint)
+            elif key=='gap':
                 heading=QLabel(tr('Darstellung der Ähnlichkeitskarte'))
                 heading.setObjectName('settings-section-title')
                 form.addRow(heading)
@@ -424,6 +427,10 @@ class Window(QMainWindow):
                 "neighbors":tr('Anzahl ähnlicher Bilder, die für die Gruppierung berücksichtigt werden. Kleine Werte betonen kleine Gruppen, größere Werte breitere Zusammenhänge.'),
                 "min_dist":tr('Kleine Werte bilden kompaktere Gruppen. Größere Werte verteilen die Bilder lockerer. Dies ist kein Mindestabstand zwischen den gezeichneten Bildern.'),
                 "spread":tr('Bestimmt die Streuung der berechneten Anordnung im Verhältnis zur Auflockerung. Muss mindestens so groß wie die Auflockerung sein.'),
+                'time_weight':tr('0: aus. 100: vergleichbarer Einfluss wie Bildinhalt. Fehlende Aufnahmezeiten werden nicht erfunden. Nur die Karte ändert sich.'),
+                'time_window_hours':tr('Innerhalb dieses Zeitraums nimmt die Zeitähnlichkeit ab; größere Abstände zählen gleich weit. EXIF-Kamerazeit ohne Zeitzonenumrechnung.'),
+                'location_weight':tr('0: aus. 100: vergleichbarer Einfluss wie Bildinhalt. Nur vorhandene GPS-Koordinaten; fehlende Orte erzeugen keinen gemeinsamen Standort.'),
+                'location_range_km':tr('Innerhalb dieser Entfernung nimmt die Ortsähnlichkeit ab; größere Entfernungen zählen gleich weit. Kein Internet oder Geocoding nötig.'),
                 "gap":tr('Mindestabstand zwischen Bildplätzen. Wächst beim Vergrößern proportional mit. Gilt für die Ähnlichkeitskarte.'),
                 "scale":tr('1 entspricht dem automatisch bestimmten Maßstab. Größere Werte lassen mehr Raum zwischen den Bildern und Gruppen. Gilt für die Ähnlichkeitskarte.')
             }[key])
@@ -438,7 +445,10 @@ class Window(QMainWindow):
         self.apply_expert_button=QPushButton(tr('Änderungen anwenden'))
         self.apply_expert_button.clicked.connect(self.apply_expert_settings)
         form.addRow(self.apply_expert_button)
-        self.expert_dock.setWidget(panel)
+        expert_scroll = QScrollArea()
+        expert_scroll.setWidgetResizable(True)
+        expert_scroll.setWidget(panel)
+        self.expert_dock.setWidget(expert_scroll)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea,self.expert_dock)
         self.expert_dock.hide()
         self.expert_toggle=QPushButton(tr('Karteneinstellungen'))
@@ -719,12 +729,12 @@ class Window(QMainWindow):
             widget.setEnabled(not folders and not self.busy())
         self.update_button.setText(tr('Ordner aktualisieren') if folders else tr('Bilderkarte aktualisieren'))
         self.mapping_title.setText(tr('ORDNERKARTE') if folders else tr('BILDER ANORDNEN'))
-        self.analysis_help.setText(tr('Die Bildübersicht an die aktuellen Fotoordner anpassen.') if folders else
+        self.update_button.setToolTip(tr('Die Bildübersicht an die aktuellen Fotoordner anpassen.') if folders else
             tr('Neue und geänderte Bilder analysieren und auf der Karte anordnen.'))
         image_ready = self.refresh_model_state()
         self.update_button.setEnabled(not working and self.project is not None and image_ready)
         self.expert_dock.widget().setEnabled(not folders and not self.busy() and self.project is not None)
-        self.note.setText(tr('Alles lokal. Originale bleiben unverändert.\n\nOrdnerflächen richten sich nach der Bildanzahl. Ordnernamen anklicken, um hinein zu zoomen.') if folders else
+        self.note.setToolTip(tr('Alles lokal. Originale bleiben unverändert.\n\nOrdnerflächen richten sich nach der Bildanzahl. Ordnernamen anklicken, um hinein zu zoomen.') if folders else
             tr('Alles lokal. Originale bleiben unverändert.\n\nNahe Bilder sind ähnlich. Abstände zwischen weit entfernten Gruppen sind keine verlässliche Skala.'))
 
     def set_view_mode(self, mode):
@@ -760,8 +770,8 @@ class Window(QMainWindow):
             message = tr('Bildanalyse verfügbar · startet beim Aktualisieren.')
         else:
             message = tr('Für die Bildanalyse zuerst das Bildmodell herunterladen.')
-        if hasattr(self, 'image_model_status'):
-            self.image_model_status.setText(message)
+        if hasattr(self, 'analysis_options_toggle'):
+            self.analysis_options_toggle.setToolTip(message)
             self.download_button.setVisible(not ready and not folders)
         return ready or folders
 

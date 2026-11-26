@@ -83,10 +83,16 @@ class _EpochProgress:
         pass
 
 
-def _reference(features, metrics=lambda update: None, cancel=lambda: False, settings=None):
+def _reference(features, metrics=lambda update: None, cancel=lambda: False, settings=None, metadata_features=None):
     settings=normalize(settings)
     metrics(PhaseProgress("reduction", tr('3/4 · Bildmerkmale für die Karte vorbereiten'), unit=""))
     reduced, mean, components = _reduce(features)
+    distance = 'euclidean'
+    if metadata_features is not None:
+        from .map_metadata import metric
+        fields, spec = metadata_features
+        distance = metric(spec, reduced.shape[1])
+        reduced = np.column_stack((reduced, fields)).astype(np.float32)
     if len(features) < 4 or np.max(np.std(reduced, axis=0), initial=0) < 1e-7:
         coords = np.column_stack((np.arange(len(features)), np.zeros(len(features)))).astype(np.float32)
     else:
@@ -94,7 +100,7 @@ def _reference(features, metrics=lambda update: None, cancel=lambda: False, sett
 
         metrics(PhaseProgress("neighbors", tr('3/4 · Ähnliche Bilder suchen'), unit=""))
         stream = _EpochProgress(metrics, cancel)
-        options={**UMAP_OPTIONS,"min_dist":settings["min_dist"],"spread":settings["spread"]}
+        options={**UMAP_OPTIONS,"min_dist":settings["min_dist"],"spread":settings["spread"],"metric":distance}
         coords = UMAP(n_neighbors=min(settings["neighbors"], len(features) - 1), **options,
             tqdm_kwds={"file": stream, "bar_format": "{n}/{total}", "disable": False,
                        "mininterval": .25, "leave": True}).fit_transform(reduced)
@@ -105,9 +111,23 @@ def _reference(features, metrics=lambda update: None, cancel=lambda: False, sett
     return reduced.astype(np.float32), coords.astype(np.float32), mean, components
 
 
-def _interpolator(reference, coords):
+def _interpolator(reference, coords, distance=None):
     k = min(8, len(reference))
-    if len(reference) < 64:
+    if len(reference) < 64 and distance is not None:
+        from numba import njit
+        @njit
+        def query(values):
+            indices = np.empty((len(values), k), dtype=np.int64)
+            distances = np.empty((len(values), k), dtype=np.float32)
+            for i in range(len(values)):
+                all_distances = np.empty(len(reference), dtype=np.float32)
+                for j in range(len(reference)):
+                    all_distances[j] = distance(values[i], reference[j])
+                selected = np.argsort(all_distances)[:k]
+                indices[i] = selected
+                distances[i] = all_distances[selected]
+            return indices, distances
+    elif len(reference) < 64:
         from scipy.spatial import cKDTree
         index = cKDTree(reference)
         def query(values):
@@ -116,7 +136,7 @@ def _interpolator(reference, coords):
     else:
         from pynndescent import NNDescent
         index = NNDescent(reference, n_neighbors=min(30, len(reference)-1),
-                          random_state=SEED, n_jobs=4)
+                          random_state=SEED, n_jobs=4, metric=distance or 'euclidean')
         index.prepare()
         query = lambda values: index.query(values, k=k)
     def interpolate(values):
@@ -127,6 +147,27 @@ def _interpolator(reference, coords):
         weights /= weights.sum(axis=1, keepdims=True)
         return (coords[neighbors] * weights[:, :, None]).sum(axis=1)
     return interpolate
+
+
+def _project_features(catalog, rows, payload):
+    features = np.stack([np.frombuffer(row[1], dtype=np.float32) for row in rows])
+    reduced = (features - payload['mean']) @ payload['components'].T
+    if 'map_metadata' in payload:
+        from .map_metadata import values
+        fields, _ = values(catalog, [row[0] for row in rows], float(payload['map_metadata'][4]))
+        if payload['map_metadata'][0] == 0:
+            fields[:, :2] = 0
+        if payload['map_metadata'][1] == 0:
+            fields[:, 2:] = 0
+        reduced = np.column_stack((reduced, fields)).astype(np.float32)
+    return reduced
+
+
+def _reference_metric(payload):
+    if 'map_metadata' not in payload:
+        return None
+    from .map_metadata import metric
+    return metric(payload['map_metadata'], payload['features'].shape[1]-5)
 
 
 def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuild=False,
@@ -143,6 +184,10 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
         return 0
     if cancel():
         return 0
+    from . import map_metadata
+    map_metadata.prepare(catalog, settings, cancel, metrics)
+    if cancel():
+        return 0
     reference_name = catalog.meta("reference")
     reference_path = catalog.project / reference_name if reference_name else None
     new_reference=rebuild or reference_path is None or not reference_path.is_file()
@@ -152,16 +197,31 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
         rng = np.random.default_rng(SEED)
         indices = np.sort(rng.choice(len(rows), min(LANDMARKS, len(rows)), replace=False))
         features = np.stack([np.frombuffer(rows[int(i)][1], dtype=np.float32) for i in indices])
+        ref_ids = np.array([rows[int(i)][0] for i in indices], dtype=np.int64)
+        extra = {}
+        metadata_features = None
+        if map_metadata.enabled(settings):
+            fields, origin = map_metadata.values(catalog, ref_ids)
+            spec = map_metadata.specification(settings, origin)
+            if spec[0] == 0:
+                fields[:, :2] = 0
+            if spec[1] == 0:
+                fields[:, 2:] = 0
+            metadata_features = (fields, spec)
+            extra['map_metadata'] = spec
         try:
-            reduced, coords, mean, components = _reference(features, metrics, cancel, settings)
+            if metadata_features is None:
+                reduced, coords, mean, components = _reference(features, metrics, cancel, settings)
+            else:
+                reduced, coords, mean, components = _reference(features, metrics, cancel, settings, metadata_features)
         except LayoutCancelled:
             return 0
         if cancel():
             return 0
-        ref_ids = np.array([rows[int(i)][0] for i in indices], dtype=np.int64)
         payload = {"features": reduced, "coords": coords, "mean": mean,
-                   "components": components, "ids": ref_ids}
-        signature = hashlib.sha256(reduced.tobytes() + coords.tobytes() + ref_ids.tobytes()).hexdigest()[:20]
+                   "components": components, "ids": ref_ids, **extra}
+        signature = hashlib.sha256(reduced.tobytes() + coords.tobytes() + ref_ids.tobytes()
+            + (extra['map_metadata'].tobytes() if extra else b'')).hexdigest()[:20]
         new_name = f"reference-{signature}.npz"
         with tempfile.NamedTemporaryFile(dir=catalog.project, suffix=".npz", delete=False) as handle:
             temporary = Path(handle.name)
@@ -192,15 +252,14 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
         if cancel():
             return 0
         batch = pending[start:start + 2048]
-        features = np.stack([np.frombuffer(row[1], dtype=np.float32) for row in batch])
-        reduced = (features - payload["mean"]) @ payload["components"].T
+        reduced = _project_features(catalog, batch, payload)
         if all(row[0] in anchors for row in batch):
             targets = np.stack([anchors[row[0]] for row in batch])
         else:
             if interpolate is None:
                 progress(tr('Suchindex für neue Bilder aufbauen …'))
                 metrics(PhaseProgress("index", tr('3/4 · Zuordnung neuer Bilder vorbereiten'), unit=""))
-                interpolate = _interpolator(payload["features"], payload["coords"])
+                interpolate = _interpolator(payload["features"], payload["coords"], _reference_metric(payload))
             targets = interpolate(reduced)
         for row, target in zip(batch, targets):
             target=anchors.get(row[0],target)
@@ -225,7 +284,8 @@ def arrange(catalog, cancel=lambda: False, progress=lambda message: None, rebuil
         catalog.set_meta("reference", new_name)
         catalog.set_meta("layout_settings",settings)
         catalog.set_meta("projection", {"method": "landmark-umap-ann-grid", "seed": SEED,
-            "landmarks": len(payload["ids"]), "cell": CELL, "umap": {**UMAP_OPTIONS,"min_dist":settings["min_dist"],"spread":settings["spread"]},
+            "landmarks": len(payload["ids"]), "cell": CELL, "umap": {**UMAP_OPTIONS,"min_dist":settings["min_dist"],"spread":settings["spread"],
+                "metric": 'image-time-location-v1' if 'map_metadata' in payload else 'euclidean'},
             "n_neighbors": min(settings["neighbors"], len(payload["ids"]) - 1), "pca_dimensions": len(payload["components"]),
             "ann_neighbors": 8, "versions": {name: metadata.version(name) for name in
                 ("umap-learn", "numpy", "scikit-learn", "pynndescent")}})
@@ -262,9 +322,8 @@ def ensure_projection_points(catalog,cancel=lambda:False,progress=lambda message
         else:
             if interpolate is None:
                 metrics(PhaseProgress("index",tr('Gespeicherte Nachbarschaften vorbereiten'),unit=""))
-                interpolate=_interpolator(payload["features"],payload["coords"])
-            features=np.stack([np.frombuffer(r[1],dtype=np.float32) for r in batch])
-            targets=interpolate((features-payload["mean"])@payload["components"].T)
+                interpolate=_interpolator(payload["features"],payload["coords"], _reference_metric(payload))
+            targets=interpolate(_project_features(catalog, batch, payload))
         for row,target in zip(batch,targets):
             target=anchors.get(row[0],target)
             updates.append((row[0],float(target[0]),float(target[1])))

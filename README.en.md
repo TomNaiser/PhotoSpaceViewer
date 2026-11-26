@@ -7,7 +7,7 @@ open originals, and optionally search for images using English or German phrases
 [Deutsches README und Handbuch](README.md) · [Installation and building](docs/INSTALLATION.md) ·
 [Licences](NOTICE.md)
 
-![PhotoSpaceViewer displaying generated sample images](docs/images/overview.png)
+![Similarity map with image clusters and a navigation overview](docs/images/similarity-map.png)
 
 [Install](#install-and-start) · [User manual](#user-manual) ·
 [Troubleshooting](#troubleshooting-and-limits) · [Privacy and licences](#privacy-and-licences) ·
@@ -26,6 +26,19 @@ open originals, and optionally search for images using English or German phrases
 **Status:** early version 0.1.0, Windows first. A complete import of 100,000 real
 photographs and other operating systems have not been validated. The map shows
 visual similarity; it does not provide reliable classification labels.
+
+## Screenshots
+
+**From collection to subject:** the similarity map groups related images.
+Zooming in reveals individual photographs; the overview in the upper right
+helps you stay oriented.
+
+![Detailed cluster of electronics and hardware photographs](docs/images/similarity-detail.png)
+
+**Adjust the grouping:** change map parameters and optional capture-time and
+location influences for each project.
+
+![Similarity map with the map settings panel open](docs/images/map-settings.png)
 
 ## Install and start
 
@@ -76,6 +89,10 @@ or **CPU only**. Automatic uses the CPU when CUDA is unavailable.
 [Detailed installation/build notes](docs/INSTALLATION.md) are currently in German.
 
 ## User manual
+
+Many explanations are available as **tooltips** on buttons and input fields:
+hover over a control briefly. When models are available, redundant readiness
+labels are hidden to keep the sidebar compact.
 
 ### 1. Create a project
 
@@ -160,9 +177,13 @@ First analyse the project with **Update image map**. Enter a phrase such as
 or press Enter.
 
 - Up to 100 matching results appear on the right, best matches first.
+- Thumbnails show the complete image with its original aspect ratio, including
+  portraits and panoramas.
 - Each new search starts at the top of the list.
 - Click a list result to locate it on the map; double-click or press Enter to open
   the original. Right-click for image actions.
+- Use **↑/↓** in the result list to browse images and show the selected result
+  on the map. Keyboard focus stays in the list.
 - The list searches the entire active collection. Selecting a result can disable
   the date filter so that the image can be shown.
 
@@ -213,12 +234,32 @@ Project-specific **Map settings** provide:
 | Comparison images | 30 | Local groups versus broader neighbourhoods |
 | Minimum distance | 0.15 | Compactness of groups |
 | Spread | 2.0 | Distribution of groups |
+| Time influence (%) | 0 (off) | Include capture times alongside image content |
+| Time proximity (hours) | 24 | Interval within which time differences matter |
+| Location influence (%) | 0 (off) | Include GPS capture locations alongside image content |
+| Location proximity (km) | 10 | Range within which location differences matter |
 | Image spacing | 16 | Minimum spacing in the free map |
 | Map scale | 1.0 | Extent of the free map |
 
 **Restore defaults** changes the fields only. **Apply changes** starts the required
-calculation. The first three parameters affect both similarity views; spacing and
-scale affect only the free map. These operations reuse saved image features.
+calculation. The first three parameters and optional metadata affect both
+similarity views; spacing and scale affect only the free map. These operations
+reuse saved image features.
+
+**Capture time and location:** try time influence **30**, time proximity **24 hours**,
+location influence **30**, and location proximity **10 km**, then apply. These are
+starting values, not automatically optimised weights. **0** disables a channel;
+**100** gives it the same weight as image content. These values are not probabilities.
+Beyond the selected time interval or geographic range, that additional distance
+stops increasing. Missing values are omitted from each pairwise comparison.
+Only EXIF capture times and valid GPS coordinates are used. Camera times are
+compared without time-zone conversion; file modification times are not substitutes.
+
+Enabling a channel first reads the required EXIF data locally in the background
+and caches it in the project. No model download or internet connection is needed.
+**Text search and “Find similar images” remain unchanged.** Applying recalculates
+map positions; subsequent additions preserve existing positions. Folder structure
+is independent of these options.
 
 ### 7. Open, back up, and move projects
 

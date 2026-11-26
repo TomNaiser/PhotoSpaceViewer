@@ -2,8 +2,10 @@
 from .i18n import tr
 import math
 
-DEFAULTS = {"neighbors":30,"min_dist":.15,"spread":2.0,"gap":16,"scale":1.0}
-PROJECTION_KEYS = ("neighbors","min_dist","spread")
+DEFAULTS = {"neighbors":30,"min_dist":.15,"spread":2.0,"gap":16,"scale":1.0,
+            "time_weight":0.0,"location_weight":0.0,"time_window_hours":24.0,"location_range_km":10.0}
+PROJECTION_KEYS = ("neighbors","min_dist","spread","time_weight","location_weight",
+                   "time_window_hours","location_range_km")
 
 
 def normalize(values=None):
@@ -19,6 +21,10 @@ def normalize(values=None):
         raise ValueError(tr('Auflockerung: 0–1; Streuung: 0,1–10. Die Auflockerung darf die Streuung nicht überschreiten.'))
     if int(result["gap"])!=result["gap"] or not 0<=result["gap"]<=128 or not .25<=result["scale"]<=8:
         raise ValueError(tr('Bildabstand muss 0–128 und Kartenmaßstab 0,25–8 sein.'))
+    if not 0<=result['time_weight']<=100 or not 0<=result['location_weight']<=100:
+        raise ValueError(tr('Metadaten-Einfluss muss zwischen 0 und 100 Prozent liegen.'))
+    if not 1<=result['time_window_hours']<=876600 or not .1<=result['location_range_km']<=20000:
+        raise ValueError(tr('Zeitnähe: 1–876600 Stunden; Ortsnähe: 0,1–20000 km.'))
     result["neighbors"]=int(result["neighbors"])
     result["gap"]=int(result["gap"])
     return result

@@ -35,6 +35,38 @@ Quellen: [UMAP](https://umap-learn.readthedocs.io/en/latest/),
 [SQLite R*Tree](https://www.sqlite.org/rtree.html),
 [OpenSeadragon](https://openseadragon.github.io/).
 
+### Optionale Aufnahmezeit und GPS im Kartenabstand
+
+Eigene Entwurfsentscheidung: Die ursprünglichen Bildvektoren bleiben unverändert.
+Nur bei aktivierter Gewichtung erhalten die auf höchstens 48 PCA-Dimensionen
+reduzierten Bildmerkmale fünf Zusatzfelder: Zeitgültigkeit, relative Tage,
+GPS-Gültigkeit, Breite und Länge in Radiant. Die beiden Gewichte sind standardmäßig
+null. Damit bleibt der bisherige euklidische Projektionspfad erhalten.
+
+Der Zusatzabstand verwendet `t = min(|Zeitdifferenz| / Zeitspanne, 1)` und
+`g = min(Haversine-km / Ortsradius, 1)`. Mit `v = ||PCA(a)-PCA(b)|| / 2`
+berechnen wir `sqrt((v² + wt*t² + wg*g²) / (1 + wt + wg))`.
+Prozentwerte werden durch 100 geteilt; sie sind relative Gewichte zum Bildinhalt.
+Fehlt ein Wert in einem Bildpaar, entfallen der entsprechende Summand und sein
+Gewicht im Nenner. Das vermeidet erfundene Orte oder Zeitpunkte, garantiert aber
+bei unvollständigen Daten keine Dreiecksungleichung. Die Nachbarschaftssuche ist
+daher als heuristische Anordnung zu verstehen. Es gibt keine Qualitätsgarantie
+für bestimmte Gewichtungen. Die Datumsgrenze und die Pole werden über den
+Haversine-Abstand berücksichtigt; Kamera-Uhrzeiten werden nicht in UTC umgerechnet.
+
+UMAP und die Zuordnung neuer Bilder verwenden dieselbe Numba-kompilierte
+Abstandsfunktion. Referenz, Zeitursprung und Gewichte werden gemeinsam numerisch
+gespeichert. Ergänzungen verändern vorhandene Positionen nicht; geänderte
+Gewichte werden erst durch ausdrückliches Anwenden neu berechnet. Text- und
+Bildsuche vergleichen weiterhin nur die kanonischen Bildvektoren. EXIF wird
+abbrechbar und mit wiederaufnehmbaren lokalen Cache-Batches gelesen.
+
+Primärquellen für die verwendeten Mechanismen:
+[UMAP: benutzerdefinierte Numba-Abstände](https://umap-learn.readthedocs.io/en/latest/parameters.html),
+[scikit-learn: Haversine-Definition und Radiant-Eingaben](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.haversine_distances.html).
+Die konkrete Kombination und ihre Vorgaben sind unsere Implementierung,
+keine Empfehlung oder Kalibrierung dieser Bibliotheken.
+
 ## Modelle, Geräte und Netzwerk
 
 PyTorch verwendet optional CUDA; ein CPU-Pfad bleibt verfügbar. Modellrevisionen

@@ -1,14 +1,58 @@
 """Native optional search panel; inference is owned by the main job controller."""
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import Qt, QSize, QSizeF, QRectF, Signal
+from PySide6.QtGui import QIcon, QPixmap, QPainter
 from PySide6.QtWidgets import (QDockWidget, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QLineEdit, QPushButton, QListWidget, QListWidgetItem, QMessageBox, QDoubleSpinBox, QCheckBox)
+    QLineEdit, QPushButton, QListWidget, QListWidgetItem, QMessageBox, QDoubleSpinBox, QCheckBox,
+    QStyledItemDelegate, QStyleOptionViewItem, QStyle)
 
 from . import text_search
 from .i18n import tr
 from .search_filter import automatic_threshold, validate_threshold
+
+THUMBNAIL_ROLE = int(Qt.ItemDataRole.UserRole) + 1
+
+
+class SearchResultsList(QListWidget):
+    previewRequested = Signal(int)
+
+    def keyPressEvent(self, event):
+        super().keyPressEvent(event)
+        if event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down):
+            item = self.currentItem()
+            if item is not None:
+                self.previewRequested.emit(item.data(Qt.ItemDataRole.UserRole))
+
+
+class SearchResultDelegate(QStyledItemDelegate):
+    """Paint the complete preview with one aspect-preserving transform, also at fractional DPI."""
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        if isinstance(index.data(THUMBNAIL_ROLE), QPixmap):
+            # A uniform preview slot keeps filenames aligned for portraits and
+            # panoramas without stretching their contents.
+            option.decorationSize = self.parent().iconSize()
+
+    def paint(self, painter, option, index):
+        pixmap = index.data(THUMBNAIL_ROLE)
+        if not isinstance(pixmap, QPixmap) or pixmap.isNull():
+            return super().paint(painter, option, index)
+        styled = QStyleOptionViewItem(option)
+        self.initStyleOption(styled, index)
+        style = styled.widget.style()
+        box = QRectF(style.subElementRect(QStyle.SubElement.SE_ItemViewItemDecoration, styled, styled.widget))
+        # Keep the native selection, text layout and decoration space. Only the
+        # photo is drawn directly, avoiding QIcon's intermediate integer sizing.
+        styled.icon = QIcon()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, styled, painter, styled.widget)
+        size = QSizeF(pixmap.size()).scaled(box.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        target = QRectF(box.center().x()-size.width()/2, box.center().y()-size.height()/2,
+                        size.width(), size.height())
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        painter.drawPixmap(target, pixmap, QRectF(pixmap.rect()))
+        painter.restore()
 
 
 class TextSearchDock(QDockWidget):
@@ -74,11 +118,13 @@ class TextSearchDock(QDockWidget):
         self.summary = QLabel(tr('Suchphrase links eingeben.'))
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
-        self.results = QListWidget()
-        self.results.setToolTip(tr('Klick: auf der Karte zeigen. Doppelklick: Original öffnen. Rechtsklick: Bildaktionen.\nÄhnlichkeit: −1 bis 1; höher passt besser. Keine Trefferwahrscheinlichkeit.'))
+        self.results = SearchResultsList()
+        self.results.setToolTip(tr('Klick oder ↑/↓: auf der Karte zeigen. Doppelklick oder Enter: Original öffnen. Rechtsklick: Bildaktionen.\nÄhnlichkeit: −1 bis 1; höher passt besser. Keine Trefferwahrscheinlichkeit.'))
         self.results.setMinimumWidth(260)
         self.results.setIconSize(QSize(88, 68))
+        self.results.setItemDelegate(SearchResultDelegate(self.results))
         self.results.itemClicked.connect(lambda item: window.focus_search_result(item.data(Qt.ItemDataRole.UserRole)))
+        self.results.previewRequested.connect(lambda image_id: window.focus_search_result(image_id))
         self.results.itemActivated.connect(lambda item: window.image_action(item.data(Qt.ItemDataRole.UserRole), 'open'))
         self.results.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.results.customContextMenuRequested.connect(self.context_menu)
@@ -111,7 +157,8 @@ class TextSearchDock(QDockWidget):
         else:
             self.state.setText(tr('Textmodell lokal verfügbar. Suchtexte und Bilder bleiben auf diesem Rechner.'))
         self.state.setVisible(not installed or not ready)
-        self.query.setToolTip(tr('Textmodell lokal verfügbar. Suchtexte und Bilder bleiben auf diesem Rechner.') if ready else self.state.text())
+        self.query.setToolTip(tr('Beschreibe ein Motiv – auf Deutsch oder Englisch.') + '\n' +
+            (tr('Textmodell lokal verfügbar. Suchtexte und Bilder bleiben auf diesem Rechner.') if ready else self.state.text()))
         if not installed:
             self.sidebar_status.setText(tr('Optionale Textsuche noch nicht installiert.'))
         elif not ready:
@@ -120,6 +167,7 @@ class TextSearchDock(QDockWidget):
             self.sidebar_status.setText(tr('Projekt öffnen, um Bilder zu suchen.'))
         else:
             self.sidebar_status.setText(tr('Textsuche bereit.'))
+        self.sidebar_status.setVisible(not installed or not ready or self.window.project is None)
         self.setup_shortcut.setVisible(not installed or not ready)
         self.setup_shortcut.setEnabled(not busy)
         self.install.setVisible(not installed)
@@ -241,7 +289,10 @@ class TextSearchDock(QDockWidget):
             if hit['thumb']:
                 path = (self.window.project / hit['thumb']).resolve()
                 if path.is_relative_to(self.window.project.resolve()) and path.is_file():
-                    item.setIcon(QIcon(str(path)))
+                    pixmap = QPixmap(str(path))
+                    if not pixmap.isNull():
+                        item.setData(THUMBNAIL_ROLE, pixmap)
+                        item.setIcon(QIcon(pixmap))
             self.results.addItem(item)
         # Recalculate the range before resetting it; deferred layout can retain
         # the previous scroll offset when replacing similarly sized result sets.

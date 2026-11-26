@@ -14,6 +14,7 @@ PUBLIC_DOCUMENTS = frozenset({
     'docs/INSTALLATION.md', 'docs/PRIVACY.md', 'docs/THIRD_PARTY.md',
     'docs/PLAN.md', 'docs/RESEARCH.md', 'docs/DEPENDENCY_LICENSES.json',
     'docs/TEXT_DEPENDENCY_LICENSES.json', 'docs/images/README.md', 'docs/images/overview.png',
+    'docs/images/similarity-map.png', 'docs/images/similarity-detail.png', 'docs/images/map-settings.png',
 })
 
 

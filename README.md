@@ -8,7 +8,7 @@ mit einer Suchphrase durchsuchen.
 [English readme and manual](README.en.md) · [Installation und Paketbau](docs/INSTALLATION.md) ·
 [Textsuche im Handbuch](#4-bilder-mit-text-finden) · [Lizenzen](NOTICE.md)
 
-![PhotoSpaceViewer mit synthetischen Beispielbildern](docs/images/overview.png)
+![Ähnlichkeitskarte mit Bildgruppen und Navigationsübersicht](docs/images/similarity-map.png)
 
 [Installation](#installation) · [Handbuch](#handbuch) ·
 [Fehlerhilfe](#fehlerhilfe-und-grenzen) · [Datenschutz und Lizenzen](#datenschutz-und-lizenzen) ·
@@ -27,6 +27,19 @@ mit einer Suchphrase durchsuchen.
 **Stand:** frühe Version 0.1.0, Windows zuerst. Ein vollständiger Import von
 100.000 echten Fotos und andere Betriebssysteme sind noch nicht abgenommen.
 Eine Karte zeigt visuelle Ähnlichkeit, keine verlässliche Klassifikation.
+
+## Screenshots
+
+**Von der Sammlung zum Motiv:** Die Ähnlichkeitskarte gruppiert verwandte Bilder.
+Beim Hineinzoomen werden die einzelnen Fotos erkennbar; die Übersicht rechts oben
+hilft bei der Orientierung.
+
+![Detailansicht einer Gruppe mit Elektronik- und Aufbauaufnahmen](docs/images/similarity-detail.png)
+
+**Gruppierung einstellen:** Kartenparameter sowie optionale Einflüsse von
+Aufnahmezeit und Aufnahmeort lassen sich pro Projekt anpassen.
+
+![Ähnlichkeitskarte mit geöffneten Karteneinstellungen](docs/images/map-settings.png)
 
 ## Installation
 
@@ -83,6 +96,11 @@ und **Nur Prozessor** wählen. Bei fehlendem CUDA verwendet Automatisch die CPU.
 [Weitere Installations- und Bauhinweise](docs/INSTALLATION.md).
 
 ## Handbuch
+
+Viele Erläuterungen stehen als **Tooltips** direkt an Schaltflächen und
+Eingabefeldern: den Mauszeiger kurz darüber stehen lassen. Bei vorhandenen
+Modellen werden zusätzliche Bereitschaftszeilen zugunsten einer kürzeren
+Seitenleiste ausgeblendet.
 
 ### 1. Erstes Projekt und erste Bildkarte
 
@@ -179,9 +197,13 @@ Dann links eine Phrase wie **„Hund im Schnee“** oder **“dog in the snow”
 eingeben und **Bilder suchen** oder Enter drücken.
 
 - Rechts erscheinen die besten passenden Treffer, höchstens 100 Bilder.
+- Vorschaubilder bleiben vollständig sichtbar und behalten ihr Seitenverhältnis,
+  auch bei Hochformaten und Panoramen.
 - Neue Suchen beginnen oben in der Ergebnisliste.
 - Ein Klick auf einen Listentreffer zeigt ihn auf der Karte; Doppelklick oder
   Enter öffnet das Original. Rechtsklick öffnet die Bildaktionen.
+- In der Trefferliste mit **↑/↓** durch die Bilder wechseln; der gewählte Treffer
+  wird auf der Karte angezeigt. Die Liste behält dabei den Tastaturfokus.
 - Die Liste durchsucht die gesamte aktive Sammlung. Ein Klick auf einen Treffer
   deaktiviert gegebenenfalls den Zeitraumfilter, damit das Bild sichtbar wird.
 
@@ -236,13 +258,34 @@ Unter **Karteneinstellungen** stehen diese projektbezogenen Parameter:
 | Vergleichsbilder | 30 | Kleinere lokale Gruppen oder breitere Nachbarschaften |
 | Auflockerung | 0,15 | Kompaktheit der Gruppen |
 | Streuung | 2,0 | Verteilung der Gruppen |
+| Zeit-Einfluss (%) | 0 (aus) | Aufnahmezeiten zusätzlich zum Bildinhalt berücksichtigen |
+| Zeitnähe (Stunden) | 24 | Zeitraum, innerhalb dessen zeitliche Unterschiede zählen |
+| Orts-Einfluss (%) | 0 (aus) | GPS-Aufnahmeorte zusätzlich zum Bildinhalt berücksichtigen |
+| Ortsnähe (km) | 10 | Entfernung, innerhalb derer Ortsunterschiede zählen |
 | Bildabstand | 16 | Mindestabstand der Bildplätze in der freien Karte |
 | Kartenmaßstab | 1,0 | Ausdehnung der freien Karte |
 
 **Standardwerte wiederherstellen** setzt nur die Felder zurück.
 Erst **Änderungen anwenden** startet die nötige Berechnung. Die ersten drei
-Parameter betreffen beide Ähnlichkeitsansichten; Abstand und Maßstab nur die
-freie Karte. Bildanalyse wird dabei nicht erneut ausgeführt.
+Parameter und die optionalen Metadaten betreffen beide Ähnlichkeitsansichten;
+Abstand und Maßstab nur die freie Karte. Bildanalyse wird dabei nicht erneut
+ausgeführt.
+
+**Aufnahmezeit und -ort:** Zum Ausprobieren etwa Zeit-Einfluss **30**, Zeitnähe
+**24 Stunden**, Orts-Einfluss **30** und Ortsnähe **10 km** einstellen und anwenden.
+Das ist ein Ausgangspunkt, keine automatisch ermittelte optimale Gewichtung.
+**0** schaltet den jeweiligen Einfluss aus; **100** gewichtet ihn genauso hoch
+wie den Bildinhalt. Die Zahlen sind keine Wahrscheinlichkeiten. Über die gewählte
+Zeit- bzw. Entfernungsspanne hinaus wächst der Zusatzabstand nicht weiter.
+Fehlende Angaben werden beim Paarvergleich ausgelassen. Verwendet werden
+EXIF-Aufnahmezeiten ohne Zeitzonenumrechnung und gültige GPS-Koordinaten;
+Dateiänderungszeiten ersetzen keine fehlenden Aufnahmezeiten.
+
+Beim ersten Aktivieren werden die benötigten EXIF-Daten lokal im Hintergrund
+eingelesen und im Projekt zwischengespeichert. Dafür ist weder ein Modelldownload
+noch Internet nötig. **Textsuche und „Ähnliche Bilder finden“ bleiben unverändert.**
+Anwenden berechnet die Kartenpositionen neu; spätere Ergänzungen erhalten die
+bestehenden Positionen. Die Ordneransicht bleibt von diesen Optionen unabhängig.
 
 ### 7. Projekte öffnen, sichern und verschieben
 
