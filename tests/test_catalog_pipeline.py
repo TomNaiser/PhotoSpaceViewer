@@ -1,7 +1,8 @@
 import hashlib
 import shutil
 import threading
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -131,6 +132,55 @@ def test_offline_root_keeps_catalog_entries(atlas):
     report = run(project, SyntheticEncoder())
     assert report["scan"]["errors"]
     assert report["total"]["mapped"] == 1
+
+
+@pytest.mark.parametrize("root,separator,outside", [
+    ("D:\\", "\\", "E:\\other.jpg"),
+    ("\\\\server\\photos\\", "\\", "\\\\server\\photos-other\\other.jpg"),
+    ("D:\\Photos", "\\", "D:\\Photos-other\\other.jpg"),
+    ("/", "/", None),
+    ("/photos", "/", "/photos-other/other.jpg"),
+])
+def test_scan_deactivates_missing_files_under_root(tmp_path, monkeypatch, root, separator, outside):
+    import atlas.pipeline as pipeline
+
+    class AvailableRoot:
+        def __str__(self):
+            return root
+
+        def is_dir(self):
+            return True
+
+    source = AvailableRoot()
+    path_type = PureWindowsPath if separator == "\\" else PurePosixPath
+    missing = [str(path_type(root) / "missing.jpg"),
+               str(path_type(root) / "Unterordner" / "gelöscht ü.png")]
+    present = str(path_type(root) / "present.jpg")
+
+    def walk(path, **kwargs):
+        assert path is source
+        return iter(())
+
+    # Virtual filesystem availability only; exercise the real scan and SQLite
+    # reconciliation without scanning a real drive or contacting a UNC share.
+    monkeypatch.setattr(pipeline, "os", SimpleNamespace(sep=separator, walk=walk))
+    monkeypatch.setattr(pipeline, "separated", lambda *_: None)
+    monkeypatch.setattr(pipeline, "reparse", lambda _: False)
+    monkeypatch.setattr(pipeline.uuid, "uuid4", lambda: SimpleNamespace(hex="current-scan"))
+    with Catalog(tmp_path / "project") as catalog:
+        monkeypatch.setattr(catalog, "roots", lambda: [source])
+        records = [(missing[0], None), (missing[1], "previous-scan"), (present, "current-scan")]
+        if outside:
+            records.append((outside, None))
+        catalog.db.executemany("INSERT INTO images(path,size,mtime,seen) VALUES (?,1,1,?)", records)
+        catalog.db.commit()
+        report = scan(catalog)
+        assert report["removed"] == 2
+        states = dict(catalog.db.execute("SELECT path,active FROM images"))
+        assert all(states[path] == 0 for path in missing)
+        assert states[present] == 1
+        if outside:
+            assert states[outside] == 1
 
 
 def test_cancelled_embedding_can_resume_without_reencoding(atlas):

@@ -2,9 +2,12 @@ include build_support.py
 include Start-PhotoSpaceViewer.cmd
 include Start-Bilderatlas.cmd
 include README.en.md
+include README.de.md
 include SECURITY.md
 include docs/INSTALLATION.md
+include docs/INSTALLATION.en.md
 include docs/PRIVACY.md
+include docs/PRIVACY.en.md
 include docs/THIRD_PARTY.md
 include docs/PLAN.md
 include docs/RESEARCH.md

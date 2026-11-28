@@ -108,7 +108,9 @@ def scan(catalog, cancel=lambda: False, progress=lambda message: None, metrics=l
                 except OSError as error:
                     walk_error(error)
         if complete:
-            prefix = str(root) + os.sep
+            prefix = str(root)
+            if not prefix.endswith(os.sep):
+                prefix += os.sep
             cursor = catalog.db.execute("""UPDATE images SET active=0 WHERE active=1
                 AND substr(path,1,?)=? AND (seen IS NULL OR seen<>?)""", (len(prefix), prefix, token))
             result["removed"] += cursor.rowcount

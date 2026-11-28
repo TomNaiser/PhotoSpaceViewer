@@ -1,394 +1,458 @@
 # PhotoSpaceViewer
 
-**Deine Fotos als erkundbare Karte.** PhotoSpaceViewer ist ein freier, lokaler
-Bildbetrachter für Windows. Ähnliche Motive liegen nebeneinander. Du kannst
-hineinzoomen, Originale öffnen und deine Sammlung auf Deutsch oder Englisch
-mit einer Suchphrase durchsuchen.
+**Language / Sprache: English · [Deutsch — README & Handbuch](README.de.md)**
 
-[English readme and manual](README.en.md) · [Installation und Paketbau](docs/INSTALLATION.md) ·
-[Textsuche im Handbuch](#4-bilder-mit-text-finden) · [Lizenzen](NOTICE.md)
+**Explore your photos as a map.** PhotoSpaceViewer is a free, open-source local
+AI photo organizer and image viewer for Windows. Find visually similar images,
+browse zoomable photo similarity maps, and use semantic image search with English
+or German phrases. Image analysis and search run on your computer; original
+photos remain unchanged.
 
-![Ähnlichkeitskarte mit Bildgruppen und Navigationsübersicht](docs/images/similarity-map.png)
+[Installation and building](docs/INSTALLATION.en.md) ·
+[Licences](NOTICE.md)
 
-[Installation](#installation) · [Handbuch](#handbuch) ·
-[Fehlerhilfe](#fehlerhilfe-und-grenzen) · [Datenschutz und Lizenzen](#datenschutz-und-lizenzen) ·
-[Entwicklung](#kommandozeile-und-entwicklung)
+**The whole collection at a glance:** many image clusters form a shared map.
+The grouping settings are open on the right.
 
-## Überblick
+![Overview of image clusters with the map settings panel open](docs/images/map-settings.png)
 
-- Drei Ansichten: Bildraster, freie Ähnlichkeitskarte und Ordnerstruktur.
-- Mehrere Fotoordner mit Unterordnern; inkrementelle Aktualisierung.
-- Lokale KI-Bildanalyse mit SigLIP 2; Grafikkarte optional, CPU-Betrieb möglich.
-- Optionale Textsuche auf Deutsch und Englisch, mit einstellbarer Mindestähnlichkeit.
-- Zeitraumfilter, EXIF-Anzeige und optionale Ortskarte für Bilder mit GPS-Daten.
-- Gespeicherte Projekte mit Vorschaubildern und Karten; Originaldateien bleiben unverändert.
-- Oberfläche auf Deutsch und Englisch. Eigener Anwendungscode unter MIT.
+[Install](#install-and-start) · [User manual](#user-manual) ·
+[Troubleshooting](#troubleshooting-and-limits) · [Privacy and licences](#privacy-and-licences) ·
+[Development](#command-line-and-development) · [Documentation](#documentation)
 
-**Stand:** frühe Version 0.1.0, Windows zuerst. Ein vollständiger Import von
-100.000 echten Fotos und andere Betriebssysteme sind noch nicht abgenommen.
-Eine Karte zeigt visuelle Ähnlichkeit, keine verlässliche Klassifikation.
+## Features
+
+- Image grid, free similarity map, and folder structure views.
+- Add entire folder trees or a whole drive: all supported images in the selected
+  folder and its subfolders are included when you update the project.
+- Multiple photo sources, incremental updates, and saved projects.
+- Local SigLIP 2 image analysis with optional NVIDIA acceleration and a CPU path.
+- Optional English/German text search, adjustable similarity threshold, and map filtering.
+- Capture-date filters, searchable EXIF metadata, and an optional GPS location map.
+- On-demand detail up to original resolution. Source photographs remain unchanged.
+- German and English interface. Application code licensed under MIT.
+
+**Status:** early version 0.1.0, Windows first. A complete import of 100,000 real
+photographs and other operating systems have not been validated. The map shows
+visual similarity; it does not provide reliable classification labels.
 
 ## Screenshots
 
-**Von der Sammlung zum Motiv:** Die Ähnlichkeitskarte gruppiert verwandte Bilder.
-Beim Hineinzoomen werden die einzelnen Fotos erkennbar; die Übersicht rechts oben
-hilft bei der Orientierung.
+**Zoom into the map:** the similarity map groups related images.
+Individual clusters become visible; the overview in the upper right helps
+you stay oriented.
 
-![Detailansicht einer Gruppe mit Elektronik- und Aufbauaufnahmen](docs/images/similarity-detail.png)
+![Similarity map with image clusters and a navigation overview](docs/images/similarity-map.png)
 
-**Gruppierung einstellen:** Kartenparameter sowie optionale Einflüsse von
-Aufnahmezeit und Aufnahmeort lassen sich pro Projekt anpassen.
+**Down to individual subjects:** zooming further reveals the photographs
+within a cluster – here, electronics and hardware.
 
-![Ähnlichkeitskarte mit geöffneten Karteneinstellungen](docs/images/map-settings.png)
+![Detailed cluster of electronics and hardware photographs](docs/images/similarity-detail.png)
 
-## Installation
+## Install and start
 
-Voraussetzungen: Windows, Python **3.11 in 64 Bit**, Internet für die Einrichtung
-und mehrere GB freier SSD-Speicher für Python-Abhängigkeiten, Modell und Projekte.
-Eine NVIDIA-Grafikkarte ist optional. Das Bildmodell benötigt ungefähr 372 MB
-Download; die optionale Textsuche zusätzlich ungefähr 1,55 GB. Der gesamte
-Speicherbedarf hängt auch von der PyTorch-Variante und deiner Bildersammlung ab.
+There is no standalone Windows installer yet. Set up PhotoSpaceViewer once
+using PowerShell; afterwards, you can start it by double-clicking the launcher.
 
-1. Das Repository herunterladen und entpacken oder mit Git klonen.
-2. PowerShell im Hauptverzeichnis öffnen, in dem `pyproject.toml` liegt.
-3. Eine eigene Umgebung erstellen und installieren:
+### 1. Prepare Python and the program folder
+
+- Windows with **64-bit Python 3.11**.
+- Internet access for setup and several GB of free SSD space for libraries,
+  models, and project data.
+- Choose CPU processing or NVIDIA GPU acceleration in step 2 below.
+  The GPU option requires a compatible NVIDIA GPU and driver.
+
+Download the repository using **Code → Download ZIP** and extract it completely,
+or clone it with Git. Open the program folder containing `pyproject.toml` and
+`Start-PhotoSpaceViewer.cmd`. To open PowerShell there, type `powershell` into
+the File Explorer address bar and press Enter.
+
+Check your Python version:
+
+```powershell
+python --version
+```
+
+The output must start with `Python 3.11.`. If Python is missing or a different
+version appears, see [setup help](docs/INSTALLATION.en.md#setup-help).
+
+### 2. Install — choose CPU or NVIDIA GPU
+
+Run these commands one at a time in the same PowerShell window. Wait for each
+command to finish. If a command reports an error, resolve it before continuing.
+
+First, create the separate Python environment:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
 ```
 
-Mit Textsuche von Anfang an stattdessen:
+Then run **one** of the following two options:
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install ".[text]"
-```
+#### Option A: CPU
 
-Das installiert die Bibliotheken. **Modellgewichte werden dabei nicht geladen.**
-OpenSeadragon und Leaflet werden beim Paketbau aus festgelegten, mit SHA-256
-geprüften Anbieterarchiven bezogen; Node.js ist nicht erforderlich.
-
-### Starten
-
-```powershell
-.\.venv\Scripts\photospaceviewer.exe gui
-```
-
-Nach der Installation funktioniert auch ein Doppelklick auf
-**Start-PhotoSpaceViewer.cmd**. Die CMD-Datei ist ein Starter für die lokale
-Python-Umgebung, kein eigenständiger EXE-Installer.
-
-### CPU oder NVIDIA-GPU
-
-Für eine reine CPU-Installation diese Pakete **vor** der Installation des
-Projekts installieren:
+Runs image analysis on the processor; no NVIDIA GPU is required.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
 .\.venv\Scripts\python.exe -m pip install .
 ```
 
-Die unterstützte GPU-Paketvariante verwendet CUDA 13.0. Dafür kann statt
-`/cpu` die Quelle `/cu130` verwendet werden; eine kompatible NVIDIA-Grafikkarte
-mit passendem Treiber ist nötig. In der Anwendung unter
-**Bildanalyse-Einstellungen → Berechnung** zwischen **Automatisch (GPU / CPU)**
-und **Nur Prozessor** wählen. Bei fehlendem CUDA verwendet Automatisch die CPU.
-[Weitere Installations- und Bauhinweise](docs/INSTALLATION.md).
+#### Option B: NVIDIA GPU (CUDA 13.0)
 
-## Handbuch
+Runs image analysis using the CUDA 13.0 package versions validated so far;
+requires a compatible NVIDIA GPU and driver.
 
-Viele Erläuterungen stehen als **Tooltips** direkt an Schaltflächen und
-Eingabefeldern: den Mauszeiger kurz darüber stehen lassen. Bei vorhandenen
-Modellen werden zusätzliche Bereitschaftszeilen zugunsten einer kürzeren
-Seitenleiste ausgeblendet.
+```powershell
+.\.venv\Scripts\python.exe -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu130
+.\.venv\Scripts\python.exe -m pip install .
+```
 
-### 1. Erstes Projekt und erste Bildkarte
+In the application, select **Image analysis settings → Processing →
+Automatic (GPU / CPU)**. Automatic uses the CPU when CUDA is unavailable;
+**CPU only** forces CPU processing.
 
-1. **Neues Projekt** wählen und einen eigenen, leeren Speicherordner angeben.
-   Er muss außerhalb aller Fotoordner liegen, zum Beispiel `D:\Bildprojekte\Urlaub`.
-2. Mit **Ordner hinzufügen** einen oder mehrere Fotoordner auswählen.
-   Unterordner werden automatisch einbezogen.
-3. Falls angeboten, **Bildmodell herunterladen** wählen. Der Download ist eine
-   ausdrückliche Aktion und gilt einmalig für alle Projekte mit derselben Modellrevision.
-4. Auf **Bilderkarte aktualisieren** klicken. Ordnerscan, Bildanalyse,
-   Kartenberechnung und Speicherung laufen im Hintergrund.
-5. Nach Abschluss die Karte erkunden. Ein weiteres Aktualisieren verarbeitet
-   neue oder geänderte Bilder und berücksichtigt entfernte Dateien.
+Both options install the program libraries into `.venv`. You do not need to
+activate the environment. **AI models are downloaded later, only when you
+explicitly request them.** See the [full installation guide](docs/INSTALLATION.en.md)
+for setup help and build details.
 
-**Abbrechen** stoppt an einem geeigneten Prüfpunkt. Gespeicherte Merkmale bleiben
-für die Fortsetzung erhalten. Einzelne beschädigte Bilder brechen den Import
-nicht ab; Hinweise stehen im aufklappbaren **Aktivitätsverlauf**. Die erste
-Kartenberechnung kann durch die Initialisierung länger dauern als spätere Läufe.
+### 3. Start and load your first images
 
-Eine **Ordnerstruktur** lässt sich auch ohne Bildmodell aufbauen: in der oberen
-Leiste **Ordnerstruktur** wählen und **Ordner aktualisieren** ausführen.
+```powershell
+.\.venv\Scripts\photospaceviewer.exe gui
+```
 
-### 2. Navigieren und Originale öffnen
+For later launches, double-click **Start-PhotoSpaceViewer.cmd** in the program
+folder. Keep the program folder, including `.venv`, in place.
 
-| Aktion | Bedienung |
+In the application: **New project** → choose an empty directory outside your
+photo folders → **Add folder** → **Download image model** (if offered,
+approximately 372 MB) → **Update image map**.
+See [Create a project](#1-create-a-project) for progress, cancellation, and later updates.
+
+### Optional: text search and additional image formats
+
+The installation above is enough to browse images and find similar images.
+To search using words, follow [text search setup](#4-find-images-with-text).
+It requires additional libraries and a separately confirmed text-model download
+of approximately 1.55 GB.
+
+[HEIC/HEIF setup](#8-language-and-image-formats) ·
+[CPU/GPU setup, help, and package builds](docs/INSTALLATION.en.md)
+
+## User manual
+
+Many explanations are available as **tooltips** on buttons and input fields:
+hover over a control briefly. When models are available, redundant readiness
+labels are hidden to keep the sidebar compact.
+
+### 1. Create a project
+
+1. Choose **New project** and an empty project directory outside your photo folders,
+   for example `D:\PhotoProjects\Holiday`.
+2. Choose **Add folder** and select one or more photo folders. Subfolders are included.
+3. If prompted, choose **Download image model**. This explicit download is shared
+   by projects using the same model revision.
+4. Choose **Update image map**. Scanning, analysis, layout, and saving run in the background.
+5. Explore the finished map. Update again after adding, changing, or removing images.
+
+**One folder selection can cover your whole collection.** For example, add
+`D:\` to include all accessible, supported images on that drive, including every
+subfolder, when you update the project. You do not need to add subfolders
+individually. You can add more source folders later.
+
+If `D:\` is a source, keep the project directory on another drive, for example
+`C:\PhotoProjects\Drive-D`. The project must be outside every selected source.
+
+**Cancel** stops at a suitable checkpoint. Saved features are reused when you resume.
+Individual damaged files do not stop the import; inspect the expandable **Activity log**.
+The first layout can take longer because libraries need to initialise and compile.
+
+To browse folders without the image model, select **Folder structure** in the top
+bar and choose **Update folders**.
+
+### 2. Navigate and open originals
+
+| Action | Control |
 |---|---|
-| Vergrößern/verkleinern | Mausrad oder Plus/Minus |
-| Karte verschieben | Ziehen oder Pfeiltasten |
-| Größere Schritte | Umschalt + Pfeiltaste |
-| Gesamte Karte anzeigen | Pos1 oder Haus-Schaltfläche |
-| Original öffnen | Auf ein Bild klicken |
-| Bildaktionen | Rechtsklick: Original öffnen, Explorer, Pfad kopieren, EXIF |
-| Vollbild | F11 oder Vollbild-Schaltfläche |
-| Vollbild verlassen | Escape oder erneut F11 |
+| Zoom | Mouse wheel or Plus/Minus |
+| Pan | Drag or arrow keys |
+| Pan further | Shift + arrow key |
+| Show the whole map | Home key or house button |
+| Open original | Click an image |
+| Image actions | Right-click: open, reveal in Explorer, copy path, EXIF |
+| Full screen | F11 or full-screen button |
+| Exit full screen | Escape or F11 again |
 
-Tastaturnavigation funktioniert, wenn die Kartenfläche den Fokus hat. Nach
-schnellem Ziehen gleitet die Karte kurz weiter; erneutes Anfassen stoppt sie.
-Die kleine Übersichtskarte erleichtert die Orientierung.
+Keyboard navigation requires focus on the map. A fast drag continues briefly
+after release; grabbing the map again stops it. Use the minimap for orientation.
+Higher-resolution regions load as you zoom, up to original resolution. Originals
+must still be accessible at their saved paths. External viewing uses your Windows
+file association.
 
-Beim Hineinzoomen werden höher aufgelöste Ausschnitte bis zur Originalauflösung
-nachgeladen. Für diese Ansicht muss das Original unter seinem gespeicherten
-Pfad erreichbar sein. Die externe Originalanzeige verwendet die
-Windows-Standardanwendung.
+### 3. Choose a view
 
-### 3. Die drei Ansichten
-
-| Ansicht | Zweck |
+| View | Purpose |
 |---|---|
-| **Bildraster** | Ähnliche Bilder auf gleichmäßigen Bildplätzen |
-| **Ähnlichkeitskarte** | Freie Anordnung mit Gruppen ähnlicher Motive |
-| **Ordnerstruktur** | Verschachtelte Flächen nach Ordnern und Bildanzahl |
+| **Image grid** | Similar images on regular image slots |
+| **Similarity map** | Free layout with clusters of similar subjects |
+| **Folder structure** | Nested regions sized by image count |
 
-Alle Ansichten verwenden denselben Katalog. Umschalten startet keine neue
-Bildanalyse. Beim ersten Wechsel kann ein noch fehlendes Layout aus vorhandenen
-Merkmalen aufgebaut werden. Zoom und Ausschnitt bleiben innerhalb der Sitzung
-je Ansicht erhalten; die zuletzt gewählte Ansicht wird im Projekt gespeichert.
+All views share one catalogue. Switching does not analyse images again. A missing
+layout may be built once from existing features. Each view retains its zoom and
+position during the session; the last selected view is saved with the project.
 
-Neue Bilder werden in die Ähnlichkeitskarten eingefügt, ohne vorhandene
-Bildpositionen global neu zu berechnen. Die Ordnerstruktur darf sich bei
-Inhaltsänderungen neu aufteilen. Ordnernamen anklicken, um hineinzu zoomen.
-Nahe Nachbarn sind aussagekräftiger als der Abstand zwischen weit entfernten Gruppen.
+Adding images preserves existing positions in the similarity layouts. Folder
+regions can be rearranged when their contents change. Click a folder label to
+zoom into it. Nearby neighbours are more meaningful than distances between remote clusters.
 
-### Ähnliche Bilder wie ein Beispiel finden
+### Find images similar to an example
 
-Auf ein bereits analysiertes Bild rechtsklicken und **Ähnliche Bilder finden**
-wählen. Das funktioniert im Bildraster, in der freien Karte, in der Ordneransicht
-und über das Kontextmenü eines Suchtreffers.
+Right-click an analysed image and choose **Find similar images**. This works in
+the image grid, similarity map, folder view, and the context menu of a search result.
 
-Rechts steht **Ähnlich zu: Dateiname**. Die Liste zeigt die ähnlichsten anderen
-Bilder; das Ausgangsbild selbst wird nicht als Treffer aufgeführt. **Auto**,
-Mindestähnlichkeit und **Nur Suchtreffer im Atlas** funktionieren wie bei der
-Textsuche. Ein Klick zeigt einen Treffer auf der Karte; über dessen Rechtsklick
-kannst du die Suche mit diesem Bild fortsetzen.
+The panel shows **Similar to: filename** and ranks other images by similarity;
+the reference image itself is excluded. **Auto**, the minimum similarity, and
+**Only search results in atlas** work as with text search. Click a result to locate
+it on the map; right-click it to continue searching from that image.
 
-Diese Bildsuche verwendet gespeicherte KI-Merkmale und braucht kein Textmodell,
-keine neuen Gewichte und keine erneute Bildanalyse. Fehlen Merkmale, zuerst
-**Bilderkarte aktualisieren** ausführen. Die Suche ändert keine Bildpositionen.
+Image search reuses stored AI features and needs no text model, new weights, or
+additional image analysis. If features are missing, use **Update image map** first.
+Searching does not change image positions.
 
-### 4. Bilder mit Text finden
+### 4. Find images with text
 
-Die Textsuche ist optional. Zur Nachinstallation im Repository-Verzeichnis:
+To add the optional libraries later, run this in the repository root:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install ".[text]"
 ```
 
-Die Anwendung anschließend neu starten. Unter **Bilder suchen → Textsuche
-einrichten** das **Textmodell bereitstellen**. Vor dem zusätzlichen Download
-von ungefähr 1,55 GB wird nachgefragt. Bei einer bereits installierten Anwendung
-zeigt der Einrichtungsdialog einen Befehl für ihren tatsächlichen Python-Interpreter.
+Restart the application. Choose **Find images → Set up text search → Prepare text
+model** and confirm the approximately 1.55 GB download. The setup dialog also shows
+a copyable command using the application's actual Python interpreter.
 
-Das Projekt muss zuvor mit **Bilderkarte aktualisieren** analysiert worden sein.
-Dann links eine Phrase wie **„Hund im Schnee“** oder **“dog in the snow”**
-eingeben und **Bilder suchen** oder Enter drücken.
+First analyse the project with **Update image map**. Enter a phrase such as
+**“dog in the snow”** or **“Hund im Schnee”** on the left and choose **Find images**
+or press Enter.
 
-- Rechts erscheinen die besten passenden Treffer, höchstens 100 Bilder.
-- Vorschaubilder bleiben vollständig sichtbar und behalten ihr Seitenverhältnis,
-  auch bei Hochformaten und Panoramen.
-- Neue Suchen beginnen oben in der Ergebnisliste.
-- Ein Klick auf einen Listentreffer zeigt ihn auf der Karte; Doppelklick oder
-  Enter öffnet das Original. Rechtsklick öffnet die Bildaktionen.
-- In der Trefferliste mit **↑/↓** durch die Bilder wechseln; der gewählte Treffer
-  wird auf der Karte angezeigt. Die Liste behält dabei den Tastaturfokus.
-- Die Liste durchsucht die gesamte aktive Sammlung. Ein Klick auf einen Treffer
-  deaktiviert gegebenenfalls den Zeitraumfilter, damit das Bild sichtbar wird.
+- Up to 100 matching results appear on the right, best matches first.
+- Thumbnails show the complete image with its original aspect ratio, including
+  portraits and panoramas.
+- Each new search starts at the top of the list.
+- Click a list result to locate it on the map; double-click or press Enter to open
+  the original. Right-click for image actions.
+- Use **↑/↓** in the result list to browse images and show the selected result
+  on the map. Keyboard focus stays in the list.
+- The list searches the entire active collection. Selecting a result can disable
+  the date filter so that the image can be shown.
 
-**Ähnlichkeit ist keine Wahrscheinlichkeit.** Der Wert liegt zwischen −1 und 1;
-mehr bedeutet größere Übereinstimmung mit der Suchphrase. Auch eine erfolglose
-Suchphrase kann die relativ ähnlichsten Bilder liefern. Es werden keine
-Bildbeschreibungen oder automatischen Schlagwörter erzeugt.
+**Similarity is not a probability.** Scores range from −1 to 1; higher scores
+indicate a closer match to the phrase. Even an unsuccessful query has relatively
+closest images. The application does not generate image captions or keyword labels.
 
-#### Mindestähnlichkeit und Atlasfilter
+#### Threshold and map filtering
 
-**Auto** schlägt je Suchphrase eine Grenze aus den Werten der gesamten Sammlung
-vor. Dieser Vorschlag kann relevante Bilder auslassen oder unpassende enthalten.
-Den Zahlenwert erhöhen für weniger Treffer, absenken für mehr Treffer.
-Eine eigene Änderung schaltet Auto aus; erneutes Einschalten übernimmt den Vorschlag.
-**−1** zeigt alle Bilder mit gültigem Suchwert.
+**Auto** proposes a minimum similarity for each query using scores across the
+whole collection. It can omit relevant images or include irrelevant ones. Raise
+the threshold for fewer results; lower it for more. Editing the value disables
+Auto; enabling Auto again applies its suggestion. **−1** includes every image
+with a valid score.
 
-Mit **Nur Suchtreffer im Atlas** erscheinen in allen Ansichten **alle Bilder ab
-Schwellwert**, auch Treffer jenseits der ersten 100. Die bisherigen Positionen
-bleiben erhalten. Ein aktiver Zeitraumfilter schränkt die Kartenansicht zusätzlich
-ein. Suchtext und Suchfilter werden nicht im Projekt gespeichert.
-[Textsuche im Handbuch](#4-bilder-mit-text-finden).
+Enable **Only search results in atlas** to show **all images above the threshold**,
+including matches beyond the first 100 list items, in every view. Positions remain
+unchanged. An active date filter further restricts the map. Search text and search
+filters are not saved with the project.
 
-### 5. Zeitraum und Metadaten
+### 5. Dates and metadata
 
-**Zeitraum** in der oberen Leiste oder die Uhr-Schaltfläche öffnet den Filter.
-Beim ersten Gebrauch Aufnahmezeiten einlesen lassen; der Vorgang ist abbrechbar
-und fortsetzbar. Anfang und Ende sind eingeschlossen. Kalender, Zeitfelder,
-Regler und die Auswahl der letzten 30/365 Tage helfen bei der Eingrenzung.
-**Gesamter Zeitraum** setzt den Filter zurück.
+Choose **Date range** or the clock button. On first use, let the application read
+capture dates; this can be cancelled and resumed. Both endpoints are inclusive.
+Use calendars, time fields, sliders, or the last 30/365 days options.
+**Full date range** resets the filter.
 
-Verwendet wird EXIF **DateTimeOriginal**, ohne Zeitzonenumrechnung. Datei-Datum
-und Dateiname sind kein Ersatz. Mit **Ohne Aufnahmezeitpunkt einbeziehen**
-bleiben Bilder ohne verwertbare Aufnahmezeit sichtbar. Der Filter gilt für alle
-Kartenansichten, verändert jedoch weder Positionen noch KI-Merkmale.
+The source is EXIF **DateTimeOriginal**, without time-zone conversion. File dates
+and filenames are not substituted. Include images without a capture date if you
+want them to remain visible. The filter affects all maps without changing image
+positions or features.
 
-Rechtsklick zeigt verfügbare Aufnahmezeit und GPS-Koordinaten. **EXIF anzeigen**
-öffnet eine durchsuchbare Metadatenliste mit Kopierfunktion. **Karte (Internet)**
-öffnet bei vorhandenen GPS-Daten eine optionale Straßenkarte. Deren Anbieter
-sieht IP-Adresse und Kartenausschnitt; Fotos und Dateipfade werden nicht übertragen.
+Right-click an image to see available capture time and GPS coordinates.
+**Show EXIF** opens searchable metadata with copy support. **Map (Internet)**
+opens an optional street map for geotagged images. Its provider receives your
+IP address and requested map region; photographs and file paths are not transmitted.
 
-### 6. Anordnung verändern
+### 6. Change the layout
 
-**Bildanalyse-Einstellungen → Karte neu anordnen** berechnet die
-Ähnlichkeitskarten aus gespeicherten KI-Merkmalen neu. Vorhandene Bildpositionen
-werden dabei ersetzt. Ein Modelldownload oder erneute Bildanalyse ist dafür
-nicht nötig. Die Ordnerstruktur hat eine eigene Anordnung.
+**Image analysis settings → Rearrange image map** rebuilds similarity layouts from saved
+AI features. It replaces existing positions but does not download a model or
+analyse source images again. Folder structure uses a separate layout.
 
-Unter **Karteneinstellungen** stehen diese projektbezogenen Parameter:
+Project-specific **Map settings** provide:
 
-| Parameter | Vorgabe | Wirkung |
+| Setting | Default | Effect |
 |---|---|---|
-| Vergleichsbilder | 30 | Kleinere lokale Gruppen oder breitere Nachbarschaften |
-| Auflockerung | 0,15 | Kompaktheit der Gruppen |
-| Streuung | 2,0 | Verteilung der Gruppen |
-| Zeit-Einfluss (%) | 0 (aus) | Aufnahmezeiten zusätzlich zum Bildinhalt berücksichtigen |
-| Zeitnähe (Stunden) | 24 | Zeitraum, innerhalb dessen zeitliche Unterschiede zählen |
-| Orts-Einfluss (%) | 0 (aus) | GPS-Aufnahmeorte zusätzlich zum Bildinhalt berücksichtigen |
-| Ortsnähe (km) | 10 | Entfernung, innerhalb derer Ortsunterschiede zählen |
-| Bildabstand | 16 | Mindestabstand der Bildplätze in der freien Karte |
-| Kartenmaßstab | 1,0 | Ausdehnung der freien Karte |
+| Comparison images | 30 | Local groups versus broader neighbourhoods |
+| Minimum distance | 0.15 | Compactness of groups |
+| Spread | 2.0 | Distribution of groups |
+| Time influence (%) | 0 (off) | Include capture times alongside image content |
+| Time proximity (hours) | 24 | Interval within which time differences matter |
+| Location influence (%) | 0 (off) | Include GPS capture locations alongside image content |
+| Location proximity (km) | 10 | Range within which location differences matter |
+| Image spacing | 16 | Minimum spacing in the free map |
+| Map scale | 1.0 | Extent of the free map |
 
-**Standardwerte wiederherstellen** setzt nur die Felder zurück.
-Erst **Änderungen anwenden** startet die nötige Berechnung. Die ersten drei
-Parameter und die optionalen Metadaten betreffen beide Ähnlichkeitsansichten;
-Abstand und Maßstab nur die freie Karte. Bildanalyse wird dabei nicht erneut
-ausgeführt.
+**Restore defaults** changes the fields only. **Apply changes** starts the required
+calculation. The first three parameters and optional metadata affect both
+similarity views; spacing and scale affect only the free map. These operations
+reuse saved image features.
 
-**Aufnahmezeit und -ort:** Zum Ausprobieren etwa Zeit-Einfluss **30**, Zeitnähe
-**24 Stunden**, Orts-Einfluss **30** und Ortsnähe **10 km** einstellen und anwenden.
-Das ist ein Ausgangspunkt, keine automatisch ermittelte optimale Gewichtung.
-**0** schaltet den jeweiligen Einfluss aus; **100** gewichtet ihn genauso hoch
-wie den Bildinhalt. Die Zahlen sind keine Wahrscheinlichkeiten. Über die gewählte
-Zeit- bzw. Entfernungsspanne hinaus wächst der Zusatzabstand nicht weiter.
-Fehlende Angaben werden beim Paarvergleich ausgelassen. Verwendet werden
-EXIF-Aufnahmezeiten ohne Zeitzonenumrechnung und gültige GPS-Koordinaten;
-Dateiänderungszeiten ersetzen keine fehlenden Aufnahmezeiten.
+**Capture time and location:** try time influence **30**, time proximity **24 hours**,
+location influence **30**, and location proximity **10 km**, then apply. These are
+starting values, not automatically optimised weights. **0** disables a channel;
+**100** gives it the same weight as image content. These values are not probabilities.
+Beyond the selected time interval or geographic range, that additional distance
+stops increasing. Missing values are omitted from each pairwise comparison.
+Only EXIF capture times and valid GPS coordinates are used. Camera times are
+compared without time-zone conversion; file modification times are not substitutes.
 
-Beim ersten Aktivieren werden die benötigten EXIF-Daten lokal im Hintergrund
-eingelesen und im Projekt zwischengespeichert. Dafür ist weder ein Modelldownload
-noch Internet nötig. **Textsuche und „Ähnliche Bilder finden“ bleiben unverändert.**
-Anwenden berechnet die Kartenpositionen neu; spätere Ergänzungen erhalten die
-bestehenden Positionen. Die Ordneransicht bleibt von diesen Optionen unabhängig.
+Enabling a channel first reads the required EXIF data locally in the background
+and caches it in the project. No model download or internet connection is needed.
+**Text search and “Find similar images” remain unchanged.** Applying recalculates
+map positions; subsequent additions preserve existing positions. Folder structure
+is independent of these options.
 
-### 7. Projekte öffnen, sichern und verschieben
+### 7. Open, back up, and move projects
 
-Ein Projekt speichert Katalog, vollständige Quellpfade, Vorschaubilder,
-KI-Merkmale und Layouts. **Die Originalfotos werden nicht hineinkopiert.**
-**Öffnen** lädt ein vorhandenes Projekt, ohne es erneut zu importieren.
-Zuletzt geöffnete Projekte stehen im Öffnen-Menü; **Liste leeren** entfernt
-nur die Historie.
+A project stores the catalogue, absolute source paths, thumbnails, AI features,
+and layouts. **It does not copy your original photographs.** Opening a saved
+project does not rescan the collection. Recent projects are listed in the Open
+menu; clearing that list removes the history only.
 
-- **Sichern:** Anwendung schließen und den gesamten Projektordner kopieren.
-  Originalfotos separat sichern. Ein Projektbackup allein ist kein Fotobackup.
-- **Projekt verschieben:** Anwendung schließen, den gesamten Projektordner
-  verschieben und am neuen Ort öffnen. Die Quellfotos müssen weiterhin unter
-  den gespeicherten absoluten Pfaden erreichbar sein.
-- **Fotoordner verschieben:** Quellpfade werden nicht automatisch umgeschrieben.
-  Möglichst ursprüngliche Laufwerksbuchstaben und Pfade erhalten. Bei einer
-  neuen Quellstruktur ein neues Projekt erstellen; es gibt derzeit keinen Relink-Assistenten.
-- **Projekt entfernen:** Anwendung schließen und nur den eigenen Projektordner
-  löschen. Originale und der gemeinsame Modellcache liegen separat.
+- **Back up:** close the application and copy the complete project directory.
+  Back up original photographs separately; a project backup is not a photo backup.
+- **Move a project:** close the application, move the complete project directory,
+  and open it at the new location. Original photos must remain accessible at
+  their saved absolute paths.
+- **Move photo folders:** source paths are not rewritten automatically. Retain
+  drive letters and paths where possible. For a new source structure, create a
+  new project; there is currently no relinking assistant.
+- **Remove a project:** close the application and delete only its project
+  directory. Originals and the shared model cache are stored separately.
 
-Die Modelle werden je Revision projektübergreifend unter
-`%LOCALAPPDATA%\Bilderatlas\models` gespeichert. Spracheinstellung und
-Projektliste liegen ebenfalls unter `%LOCALAPPDATA%\Bilderatlas`.
-Der frühere Verzeichnisname bleibt aus Kompatibilitätsgründen erhalten.
-`BILDERATLAS_MODEL_CACHE` kann den Modellcache auf einen anderen lokalen Pfad legen.
+#### Deleted, moved, or temporarily unavailable photos
 
-### 8. Sprache und Bildformate
+Opening a project does not check every original again. The stored path is used
+until you explicitly update the collection.
 
-**Sprache / Language** bietet Deutsch und English. Die Auswahl wird beim
-nächsten Start übernommen. Es werden keine Übersetzungsdienste aufgerufen.
+| Situation | Behaviour |
+|---|---|
+| An original disappears before an update | Existing previews and cached map tiles may remain visible. Opening the original fails; the error appears in the status line. New original-resolution detail and EXIF cannot be read. |
+| A new tile needs an unreadable original | The renderer draws a red frame around the image area. This is not a persistent missing-file badge: cached tiles and previews can still look normal. |
+| A file is missing after a complete, successful scan of its available source folder | **Update image map** (or **Update folders** in folder view) marks the old record inactive and removes it from the updated map and new searches. Stored paths, vectors, metadata, previews, and older tiles are not fully erased. |
+| A file is renamed or moved within the scanned sources | Its new path is treated as a new catalogue entry. Image-map updating analyses it again; folder-only updating needs no AI. There is no automatic move detection or transfer of its previous identity or map position. |
+| An entire configured source folder or drive is unavailable | Its existing entries are retained. The Activity log reports the unavailable source; reconnect it or restore its original path. Moving a whole configured source folder can also produce this situation. |
+| A scan is cancelled or reports read errors | A source that was not completely scanned does not receive a full missing-file reconciliation. The application does not treat all unvisited files as deleted. |
+| A file returns at its original path | Updating can reactivate its existing entry. If its size and modification time still match, stored features can be reused; otherwise it is processed again. |
 
-Unterstützt werden JPEG, PNG, WebP, AVIF, BMP, GIF und TIFF. Bei Animationen und
-Mehrbilddateien wird eine Darstellung je Datei kartiert. HEIC/HEIF benötigt
-einen separat vom Nutzer installierten Decoder. **Hilfe → HEIC-Unterstützung**
-verlinkt die Anbieterhinweise; die Anwendung liefert und lädt keinen Decoder.
-Beispiel für die freiwillige Nachinstallation:
+There is currently no dedicated list of missing originals or consistent warning
+icon on every affected image. Restoring the original path is the way to reconnect
+an existing record; there is no relinking assistant. If a permanently moved
+source would leave unwanted old entries, a new project can catalogue its new
+location without carrying over those old paths.
+
+Models are shared by revision in `%LOCALAPPDATA%\Bilderatlas\models`. Language
+preferences and recent-project history also live under `%LOCALAPPDATA%\Bilderatlas`.
+The earlier directory name is retained for compatibility. Use
+`BILDERATLAS_MODEL_CACHE` to select another local model-cache location.
+
+[Project disk space explained](docs/PRIVACY.en.md#how-much-disk-space-does-a-project-need).
+
+### 8. Language and image formats
+
+Select **Language / Sprache → English** or **Deutsch**, then restart. Translation
+files are local; no translation service is contacted.
+
+Supported formats include JPEG, PNG, WebP, AVIF, BMP, GIF, and TIFF. Animated and
+multi-image files contribute one representation per file. HEIC/HEIF requires an
+optional, user-installed decoder. **Help → HEIC support** links to its provider;
+the application does not distribute or download a decoder. Example:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pillow-heif
 ```
 
-Danach neu starten und aktualisieren. Ohne Decoder werden neue HEIC-Dateien
-zurückgestellt. Bereits gespeicherte Vorschauen bleiben nutzbar; Originalpixel
-benötigen weiterhin den Decoder. Für Drittanbieterpakete gelten deren eigene Lizenzen.
+Restart and update afterwards. Without a decoder, new HEIC files are deferred.
+Existing thumbnails remain usable; original-resolution access still requires the
+decoder. Third-party packages retain their own licensing terms.
 
-## Fehlerhilfe und Grenzen
+## Troubleshooting and limits
 
-| Problem | Vorgehen |
+| Problem | What to check |
 |---|---|
-| Starter findet Python nicht | Installation oben im Repository-Hauptverzeichnis ausführen; `.venv` muss dort liegen |
-| Textsuche weiterhin nicht verfügbar | Den im Einrichtungsdialog angezeigten Interpreter verwenden, Pakete installieren und neu starten |
-| Bild-/Textmodell fehlt | Das betreffende Modell ausdrücklich bereitstellen; Pakete und Modellgewichte sind getrennt |
-| Keine passenden Bildmerkmale | Zuerst Bilderkarte aktualisieren; nur in der Ordneransicht importierte Bilder besitzen noch keine KI-Merkmale |
-| Alte Karte mit älteren Merkmalen | Bilderkarte aktualisieren: ältere Farbmerkmale werden durch KI ersetzt; dabei entstehen neue Positionen |
-| GPU-Speicherfehler | Andere GPU-Anwendungen schließen oder unter Berechnung Nur Prozessor wählen |
-| Erstes Anordnen dauert länger | Modellinitialisierung und erste Kompilierung abwarten; Fortschritt und Aktivitätsverlauf beachten |
-| Original nicht erreichbar | Laufwerk verbinden und gespeicherten Quellpfad prüfen; Vorschaubilder ersetzen kein Original |
-| HEIC-Dateien fehlen | Optionalen Decoder installieren, neu starten, erneut aktualisieren |
-| Ortskarte bleibt leer | Internet prüfen; Bildersammlung und Ähnlichkeitskarte funktionieren weiterhin lokal |
+| Launcher cannot find Python | Complete installation in the repository root; `.venv` must exist there |
+| Text search still unavailable | Use the interpreter shown in the setup dialog, install libraries, restart |
+| Image/text model missing | Prepare that model explicitly; libraries and weights are separate |
+| No compatible image features | Update the image map; folder-only imports do not yet have AI features |
+| Older stored features | Update the image map to replace older colour features with AI; positions will change |
+| GPU out of memory | Close other GPU applications or choose CPU only |
+| First layout takes longer | Allow library initialisation/compilation; inspect progress and Activity log |
+| Original unavailable | Connect the drive and check its saved source path; see [missing or moved photos](#deleted-moved-or-temporarily-unavailable-photos) |
+| Missing HEIC images | Install an optional decoder, restart, update |
+| Blank location map | Check internet access; local image browsing remains available |
 
-Bilder über 64 Megapixel werden mit einem Fehler zurückgestellt. RAW-Entwicklung,
-HDR-/16-Bit-Inspektion und vollständiges ICC-Farbmanagement sind nicht enthalten;
-die Karte verwendet 8-Bit-RGB. Alte, nicht mehr referenzierte Vorschau- und
-Referenzdateien werden derzeit nicht automatisch bereinigt.
+Images above 64 megapixels are deferred with an error. RAW development,
+HDR/16-bit inspection, and complete ICC colour management are not included;
+the map uses 8-bit RGB. Old unreferenced thumbnail/reference files are not yet
+cleaned up automatically.
 
-## Datenschutz und Lizenzen
+## Privacy and licences
 
-Bildanalyse, Suchtextverarbeitung und Kartenberechnung laufen lokal. Kein
-Foto-Upload, kein Cloud-Inferenzdienst und keine Analyse-Telemetrie im eigenen
-Anwendungscode. Internet ist für Installation, ausdrücklich gestartete
-Modellbereitstellung und die optionale Ortskarte nötig. Projektdateien enthalten
-private Pfade und Bildmerkmale; sie gehören nicht ins öffentliche Repository.
-[Datenschutzdetails](docs/PRIVACY.md).
+Image analysis, text encoding, and layout run locally. The application code has
+no photo upload, cloud inference service, or analysis telemetry. Internet is used
+for installation, explicitly requested model downloads, and the optional street
+map.
 
-Hinweise zum vertraulichen Melden von Sicherheitsproblemen: [SECURITY.md](SECURITY.md).
+Originals are read without modifying or copying the full files into the project.
+The project stores recognisable previews and map tiles, full source paths,
+768-number image vectors, and optionally capture times and GPS coordinates.
+Projects and caches are not encrypted by the application. Public model weights,
+language preferences, recent-project paths, and street-map tiles are stored
+separately under `%LOCALAPPDATA%\Bilderatlas` by default.
 
-Eigener Code: [MIT](LICENSE), © 2026 Thomas Naiser. Fremdsoftware und Modellgewichte
-behalten ihre eigenen Lizenzen. [Fremdsoftware](docs/THIRD_PARTY.md),
-[Lizenznachweise und Grenzen](docs/THIRD_PARTY.md). Eine spätere gebündelte
-Windows-Distribution benötigt eine eigene Prüfung der tatsächlich beigefügten Komponenten.
+[What is analysed, what the database contains, and every storage location](docs/PRIVACY.en.md) ·
+[Feature vectors explained](docs/PRIVACY.en.md#what-do-feature-vectors-look-like).
+Treat project folders as private photo data; they are not backups of the originals.
 
-## Kommandozeile und Entwicklung
+For confidential security reporting, see [SECURITY.md](SECURITY.md).
 
-PhotoSpaceViewer wurde überwiegend mithilfe generativer KI entwickelt.
-Automatisierte Tests und manuelle Funktionsprüfungen begleiten die Entwicklung.
-Der KI-Einsatz ist keine Zusicherung der Fehlerfreiheit.
+Application code: [MIT](LICENSE), © 2026 Thomas Naiser. Dependencies and model
+weights retain their own licences. See [third-party notices](docs/THIRD_PARTY.md)
+and [licensing evidence and limits](docs/THIRD_PARTY.md). A future bundled
+Windows distribution needs its own review of the actual included components.
 
-Die Befehle werden im Repository-Hauptverzeichnis ausgeführt:
+## Command line and development
+
+PhotoSpaceViewer was developed predominantly with the help of generative AI.
+Automated tests and manual functional checks accompany development.
+The use of AI does not guarantee that the software is free of defects.
+
+Run commands from the repository root:
 
 ```powershell
 .\.venv\Scripts\photospaceviewer.exe setup-model
-.\.venv\Scripts\photospaceviewer.exe gui --project "D:\Bildprojekte\Urlaub"
-.\.venv\Scripts\photospaceviewer.exe index --project "D:\Bildprojekte\Urlaub" --source "D:\Fotos"
-.\.venv\Scripts\photospaceviewer.exe index --project "D:\Bildprojekte\Urlaub"
+.\.venv\Scripts\photospaceviewer.exe gui --project "D:\PhotoProjects\Holiday"
+.\.venv\Scripts\photospaceviewer.exe index --project "D:\PhotoProjects\Holiday" --source "D:\Photos"
+.\.venv\Scripts\photospaceviewer.exe index --project "D:\PhotoProjects\Holiday"
 .\.venv\Scripts\photospaceviewer.exe setup-text-model
-.\.venv\Scripts\photospaceviewer.exe search --project "D:\Bildprojekte\Urlaub" --query "Hund im Schnee" --limit 20
+.\.venv\Scripts\photospaceviewer.exe search --project "D:\PhotoProjects\Holiday" --query "dog in the snow" --limit 20
 ```
 
-`--device cpu` erzwingt den Prozessor. `index --rebuild` erlaubt ausdrücklich
-eine vollständige Neuanordnung. `Strg+C` fordert einen Abbruch am nächsten
-Prüfpunkt an; native Bibliotheksaufrufe können noch zu Ende laufen.
+`--device cpu` selects the processor. `index --rebuild` explicitly permits a
+complete rearrangement. Ctrl+C requests cancellation at the next checkpoint;
+native library calls may need to finish first.
 
-Tests und Paketbau gehören zur Entwicklung:
+For development tests and package builds:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -e ".[test,build]"
@@ -396,5 +460,24 @@ Tests und Paketbau gehören zur Entwicklung:
 .\.venv\Scripts\python.exe scripts/build_package.py
 ```
 
-[Installation und reproduzierbarer Bau](docs/INSTALLATION.md) ·
-[Architektur und Quellen](docs/RESEARCH.md) · [Entwicklungsstand und offene Abnahmen](docs/PLAN.md)
+[Build details](docs/INSTALLATION.en.md) · [Architecture and sources](docs/RESEARCH.md) ·
+[Development status and open validation](docs/PLAN.md)
+
+## Documentation
+
+| Start here | Contents |
+|---|---|
+| [English user manual](#user-manual) | Projects, views, image similarity search, semantic text search, metadata |
+| [Deutsches README & Handbuch](README.de.md) | German installation guide and user manual |
+| [Installation and package builds](docs/INSTALLATION.en.md) | CPU/GPU setup, optional extensions, development (English) |
+| [Architecture and primary sources](docs/RESEARCH.md) | Image models, projection, map rendering, local processing (German) |
+| [Development status](docs/PLAN.md) | Implemented features, validation results, known limits (German) |
+| [Privacy and stored data](docs/PRIVACY.en.md) | Originals, analysis, feature vectors, database contents, storage locations (English) |
+| [Licences and third-party software](docs/THIRD_PARTY.md) | Dependencies and licensing evidence (German) |
+| [Security reporting](SECURITY.md) | How to report vulnerabilities confidentially (English) |
+
+Package name: `photospaceviewer`; Python module: `atlas`. See
+[pyproject.toml](pyproject.toml) for the version, dependencies, and command entry
+points. Source entry points: [CLI](atlas/__main__.py),
+[desktop interface](atlas/desktop.py), [import and layout pipeline](atlas/pipeline.py),
+[project catalogue](atlas/catalog.py).

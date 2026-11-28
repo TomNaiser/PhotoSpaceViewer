@@ -1,6 +1,6 @@
 # Entwicklungsstand und nächste Abnahmen
 
-Stand: 26.11.2026. Produktumfang und Bedienung stehen in [README.md](../README.md).
+Stand: 28.11.2026. Produktumfang und Bedienung: [English](../README.md) · [Deutsch](../README.de.md).
 Technische Entscheidungen und Primärquellen: [RESEARCH.md](RESEARCH.md).
 
 ## Umgesetzt
@@ -171,3 +171,171 @@ Paketprüfung ausdrücklich verlangt.
 Nachweis: zehn gezielte Dokument-/Pakettests bestanden; lokale Dokumentverweise
 und 13 Abschnittslinks erfolgreich geprüft. Offline-Paketbau samt neuer
 Sicherheitsdatei und Paketprüfung erfolgreich. Keine Anwendung geändert.
+
+## Verständlichere Installation
+
+Beide READMEs führen jetzt über Voraussetzungen und Python-Prüfung zu einer
+durchgehenden CPU-Installation, dem ersten Start und dem ersten Projekt.
+Die Detailanleitung bietet vor der Paketinstallation eine CPU-/GPU-Auswahl mit
+vollständigen Befehlen. Textsuche, HEIC, Paketbau und Kompatibilitätshinweise
+stehen in eigenen Abschnitten; typische Einrichtungsfehler haben konkrete
+nächste Schritte. Eine Aktivierung der Python-Umgebung ist nicht erforderlich.
+
+Nachweis: alle lokalen Dokumentverweise sowie 26 Abschnittsverweise in den drei
+überarbeiteten Dokumenten geprüft. Alle 26 PowerShell-Codeblöcke sind syntaktisch
+gültig; Paketversionen, Extras und Startbefehl mit `pyproject.toml` sowie der
+Startdatei abgeglichen. `git diff --check` ohne Befund. Nur Dokumentation geändert;
+keine erneute Paketinstallation oder Anwendungstests ausgeführt. Die vollständige
+Neuinstallation auf einem frischen Windows-System bleibt offen.
+
+## Dokumentierter Datenfluss und Speicherinventar
+
+Die Datenschutzdokumentation beschreibt auf Deutsch und Englisch den Umgang
+mit Originalen, Prüfsummen, Vorschaubildern, der SigLIP-2-Vorverarbeitung und
+Featurevektoren. Tabellen führen Projektdateien, Katalogtabellen sowie Speicherorte
+außerhalb des Projekts auf. Auch Farb- und Kartenkacheln, SQLite-Begleitdateien,
+Projekt-Historie, Modellcache, Straßenkarten-Cache, RAM und Zwischenablage sind
+erfasst. Beide READMEs verlinken die passende Sprachfassung mit einem Kurzüberblick.
+
+Die Dokumentation nennt ausdrücklich: keine app-eigene Verschlüsselung,
+erkennbare Bildinhalte in Vorschauen und Kacheln bis hin zu Originaldetails,
+768 `float32`-Werte bzw. 3.072 Byte pro Bildvektor und getrennte EXIF-Daten.
+Deaktivieren der Metadatengewichtung oder Ausblenden entfernter Originale
+ist keine vollständige Löschung gespeicherter Ableitungen. Betriebssystem,
+externe Bildanzeige, Synchronisierung und Backups haben eigene Datenflüsse.
+Die englische Datenschutzdatei wird im Quellarchiv ausdrücklich mitgeliefert.
+
+Nachweis: Datenbankschema und schreibende Codepfade abgeglichen; Modellformat
+und 224-Pixel-Vorverarbeitung anhand der installierten timm-Konfiguration geprüft,
+ohne Gewichte zu laden. Ein erzeugtes Bild mit EXIF-Datum durchlief den echten
+Import mit einem ausdrücklich synthetischen 768-dimensionalen Encoder.
+Geprüft: unveränderte Originalbytes, begrenzte Arbeitskopie, JPEG-Vorschau ohne
+EXIF, 3.072-Byte-BLOB, Datums-/GPS-Tabellen, numerische Referenz, Farb- und
+Bildkachelcache sowie Erhalt von Vektor und Vorschau bei `active=0`.
+Keine privaten Fotos, keine neue Modellinferenz. Alle lokalen Dateiverweise
+und 43 Abschnittsverweise geprüft. Offline-Bau von Quellarchiv und Wheel samt
+Paketprüfung erfolgreich; `git diff --check` ohne Befund. Keine Anwendungslogik
+geändert. Eine vollständige Betriebssystem-/Abhängigkeiten-Sicherheitsprüfung
+oder sichere Löschung externer Kopien wird damit nicht nachgewiesen.
+
+## Screenshots vom Überblick zum Detail
+
+Beide READMEs zeigen zuerst die Gesamtübersicht mit den meisten sichtbaren
+Clustern und geöffneten Karteneinstellungen, danach einen näheren Kartenausschnitt
+und zuletzt die fotonahe Detailgruppe. Begleittexte und Alternativtexte passen
+zur neuen Reihenfolge. Die vorhandenen Bilddateien bleiben unverändert.
+
+Nachweis: alle drei Screenshots visuell verglichen; identische Bildreihenfolge
+und vorhandene Bildpfade in beiden READMEs geprüft. `git diff --check` ohne
+Befund. Reine Dokumentationsänderung, keine Anwendungstests erforderlich.
+
+## Englisch als Standard und bessere Auffindbarkeit
+
+`README.md` enthält das englische Handbuch; `README.de.md` bewahrt die deutsche
+Fassung. Beide beginnen mit einer hervorgehobenen Sprachwahl. `README.en.md`
+verweist vom bisherigen englischen Dateinamen auf die Standardseite.
+Deutsche Abschnittslinks in der Installationsanleitung wurden umgestellt.
+Die Screenshot-Reihenfolge bleibt vom Gesamtüberblick bis zur Detailgruppe erhalten.
+
+Beide Handbücher benennen Zweck, lokale Verarbeitung und Suchfunktionen bereits
+im Einstieg und enthalten einen Dokumentationsindex mit Code-Einstiegspunkten.
+Die Paketmetadaten enthalten eine englische Beschreibung, passende Suchbegriffe,
+Klassifikationen und Projektlinks aus dem konfigurierten Git-Remote. Grundlage:
+[GitHub-README-Dokumentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
+und [PyPA-Paketmetadaten](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/).
+Das Quellarchiv liefert alle drei README-Dateien aus; die Paketprüfung verlangt sie.
+
+Nachweis: alle lokalen Dateiverweise und 35 Abschnittsverweise geprüft;
+Sprachwechsel, Screenshot-Reihenfolge und Paketkonfiguration abgeglichen.
+Offline-Bau von Quellarchiv und Wheel samt Paketprüfung erfolgreich. Die
+erzeugten Wheel-Metadaten enthalten das vollständige englische README,
+Beschreibung, Suchbegriffe, Klassifikationen und Projektlinks. Alle drei
+README-Dateien im Quellarchiv stimmen mit dem Arbeitsstand überein.
+`git diff --check` ohne Befund. Keine Anwendungslogik geändert.
+
+Die Änderungen sind lokal; eine Veröffentlichung, Suchmaschinenindexierung
+oder Änderung der GitHub-Repositorybeschreibung und Topics wurde nicht ausgeführt.
+Eine tatsächliche Verbesserung des Suchrankings wurde nicht gemessen.
+
+## Englische Installation und gleichwertige CPU-/GPU-Auswahl
+
+Die vollständige Installations- und Bauanleitung liegt zusätzlich auf Englisch
+in `docs/INSTALLATION.en.md` vor. Beide Sprachfassungen verlinken einander.
+Das englische README verweist für Einrichtungshilfe, GPU und Paketbau direkt
+auf die englische Anleitung. Beide READMEs bieten nach der gemeinsamen
+Umgebungserstellung CPU und NVIDIA-GPU als gleichrangige Varianten mit
+vollständigen Installationsbefehlen an. Die neue Anleitung wird im Quellarchiv
+mitgeliefert und ist Teil der expliziten Dokumentliste der Paketprüfung.
+
+Nachweis: alle lokalen Dateiverweise und 41 Abschnittsverweise geprüft;
+sämtliche PowerShell-Codeblöcke der beiden Installationsanleitungen sind
+zwischen Deutsch und Englisch identisch. Alle 42 PowerShell-Codeblöcke in
+beiden READMEs und beiden Anleitungen sind syntaktisch gültig. Offline-Bau
+von Quellarchiv und Wheel einschließlich Paketprüfung erfolgreich.
+`git diff --check` ohne Befund. Keine Anwendung geändert; eine vollständige
+Neuinstallation auf einem frischen Windows-System bleibt offen.
+
+## Rekursive Quellen als zentrales README-Feature
+
+Beide READMEs heben die Aufnahme ganzer Ordnerbäume und Laufwerke hervor.
+Das erste Projekt wird um das konkrete Beispiel `D:\` ergänzt: Beim Aktualisieren
+werden zugängliche, unterstützte Bilder einschließlich aller Unterordner erfasst.
+Ein Projektordner auf einem anderen Laufwerk verdeutlicht die notwendige
+Trennung von Quelle und Projekt.
+
+Nachweis: Aussagen mit rekursivem Scan und der Prüfung auf getrennte Quell-/
+Projektpfade abgeglichen. Beispiele und Markdown-Codeblöcke in beiden Fassungen
+geprüft; `git diff --check` ohne Befund. Reine Textänderung ohne neue Links oder
+Anwendungslogik; keine erneuten Anwendungstests oder Laufwerksimporte ausgeführt.
+
+## Fehlende Originale, sichtbare Hinweise und Speicherbedarf
+
+Beide Handbücher beschreiben fehlende, umbenannte und verschobene Bilder,
+getrennte Quellen und wiederkehrende Dateien. Sie unterscheiden gespeicherte
+Vorschauen/Kacheln vom roten Fehlerrahmen bei neu gerendertem Originaldetail,
+Statuszeilenfehlern und dem Ausblenden nach erkanntem Entfernen. Fehlende
+Originale haben derzeit weder eine durchgängige Markierung noch eine eigene
+Liste. Die Datenschutztexte verlinken diese Bedienungsdetails.
+
+Bei der damaligen Codeprüfung fiel der Fehler des Löschabgleichs bei
+Laufwerkswurzeln auf (inzwischen behoben, siehe „Korrigierter Löschabgleich
+für Laufwerkswurzeln“ unten). Eine Windows-Pfadpräfixprobe bestätigt den doppelten
+Trenner und den ausbleibenden Treffer für einen darunterliegenden Dateipfad.
+Die Dokumentation nannte damals die Einschränkung; in diesem Dokumentationsschritt
+wurde keine Anwendungslogik geändert.
+
+Beide Datenschutztexte erläutern zusätzlich den Speicherbedarf: JPEG-Vorschauen
+mit maximal 256 Pixeln Kantenlänge und Qualität 85, 3.072 Byte pro Bildvektor,
+ein projektweites Bildkachelbudget von 256 MiB mit periodischer Bereinigung und
+zusätzliche Datenbanken/Referenzen. Größenverhältnisse sind ausdrücklich
+Rechenbeispiele mit angenommenen Vorschaugrößen, keine Sammlungsmessungen.
+
+Nachweis: vier gezielte Importtests zu Änderungen/Löschen, Scanabbruch,
+fehlendem Quellordner und Wiederkehr bestanden. Zusätzlicher Ablauf mit einem
+erzeugten Bild und synthetischem Encoder bestätigt erhaltene Cachekachel,
+roten Rahmen bei frischem Originalzugriff, nutzbare Vorschau, neue Identität beim
+Umbenennen und Erhalt alter Merkmale/Vorschau nach Inaktivierung. Speicherrechnung
+geprüft. Kein Import eines echten Laufwerks und keine neue KI-Inferenz ausgeführt.
+Alle lokalen Dateiverweise und 51 Abschnittsverweise geprüft;
+`git diff --check` ohne Befund. Keine neuen Paketdateien für diesen Schritt.
+
+## Korrigierter Löschabgleich für Laufwerkswurzeln
+
+Der Quellenpräfix erhält nur dann einen abschließenden Pfadtrenner, wenn er
+noch keinen besitzt. Dadurch bleiben `D:\`, UNC-Freigabewurzeln und `/`
+unverändert, während normale Quellordner weiterhin eine eindeutige
+Verzeichnisgrenze erhalten. Fehlende Dateien werden nach einem vollständigen
+Scan wieder korrekt inaktiv gesetzt; gleichnamige Nachbarordner und andere
+Quellen bleiben unberührt. Abbruch- und Erreichbarkeitsschutz bleiben erhalten.
+Die inzwischen überholten Einschränkungen wurden aus beiden Handbüchern und
+Datenschutzfassungen entfernt; der Fehler steht nicht mehr unter „Noch offen“.
+
+Nachweis: neuer Regressionstest am echten Scan-/SQLite-Abgleich mit virtuellen
+Dateisystemwurzeln. Vor der Korrektur drei Wurzelvarianten fehlgeschlagen und
+zwei normale Ordner bestanden; danach alle fünf Varianten bestanden. Geprüft
+werden fehlende Dateien einschließlich Unicode-Unterpfaden, erhaltene aktuelle
+Einträge und Abgrenzung anderer Quellen/Nachbarordner. Gesamte betroffene
+Import-Testdatei: 30 bestanden, ein Test übersprungen. Enthalten sind Abbruch,
+getrennte Quellen, Wiederaufnahme, Originalschutz und Positionsstabilität.
+Keine privaten Laufwerke oder UNC-Freigaben gescannt; kein vollständiger
+Laufwerksimport, keine neue GPU-/Windows-UI-Abnahme erforderlich oder behauptet.

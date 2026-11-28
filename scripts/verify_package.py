@@ -11,7 +11,8 @@ from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
 
 PUBLIC_DOCUMENTS = frozenset({
-    'docs/INSTALLATION.md', 'docs/PRIVACY.md', 'docs/THIRD_PARTY.md',
+    'docs/INSTALLATION.md', 'docs/INSTALLATION.en.md', 'docs/PRIVACY.md', 'docs/PRIVACY.en.md',
+    'docs/THIRD_PARTY.md',
     'docs/PLAN.md', 'docs/RESEARCH.md', 'docs/DEPENDENCY_LICENSES.json',
     'docs/TEXT_DEPENDENCY_LICENSES.json', 'docs/images/README.md', 'docs/images/overview.png',
     'docs/images/similarity-map.png', 'docs/images/similarity-detail.png', 'docs/images/map-settings.png',
@@ -51,6 +52,7 @@ def verify(directory):
         verify_document_links(files)
         dependencies = json.load(source.extractfile(root + '/build-support/web-dependencies.json'))
         for required in ('build_support.py', 'MANIFEST.in', 'pyproject.toml',
+                         'README.md', 'README.de.md', 'README.en.md',
                          'Start-PhotoSpaceViewer.cmd', 'Start-Bilderatlas.cmd',
                          'scripts/build_package.py', 'scripts/verify_package.py', 'docs/INSTALLATION.md',
                          'SECURITY.md'):
