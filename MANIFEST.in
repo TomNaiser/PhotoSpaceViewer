@@ -3,6 +3,7 @@ include Start-PhotoSpaceViewer.cmd
 include Start-Bilderatlas.cmd
 include README.en.md
 include README.de.md
+include llms.txt
 include SECURITY.md
 include docs/INSTALLATION.md
 include docs/INSTALLATION.en.md

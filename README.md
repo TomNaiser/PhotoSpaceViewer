@@ -465,6 +465,9 @@ For development tests and package builds:
 
 ## Documentation
 
+For a compact project overview and direct Markdown sources, see the
+[AI-agent documentation index](llms.txt).
+
 | Start here | Contents |
 |---|---|
 | [English user manual](#user-manual) | Projects, views, image similarity search, semantic text search, metadata |

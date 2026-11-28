@@ -492,6 +492,9 @@ Tests und Paketbau gehören zur Entwicklung:
 
 ## Dokumentation
 
+Ein kompakter Projektüberblick mit direkten Markdown-Quellen steht im
+[Dokumentationsindex für KI-Agenten](llms.txt) (Englisch).
+
 | Einstieg | Inhalt |
 |---|---|
 | [English README & user manual](README.md) | Englische Standardseite mit Installation und Bedienung |

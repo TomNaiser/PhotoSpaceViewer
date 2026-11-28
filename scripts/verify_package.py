@@ -52,7 +52,7 @@ def verify(directory):
         verify_document_links(files)
         dependencies = json.load(source.extractfile(root + '/build-support/web-dependencies.json'))
         for required in ('build_support.py', 'MANIFEST.in', 'pyproject.toml',
-                         'README.md', 'README.de.md', 'README.en.md',
+                         'README.md', 'README.de.md', 'README.en.md', 'llms.txt',
                          'Start-PhotoSpaceViewer.cmd', 'Start-Bilderatlas.cmd',
                          'scripts/build_package.py', 'scripts/verify_package.py', 'docs/INSTALLATION.md',
                          'SECURITY.md'):

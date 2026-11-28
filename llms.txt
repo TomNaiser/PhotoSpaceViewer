@@ -1,0 +1,33 @@
+# PhotoSpaceViewer
+
+> Local AI photo organizer and image viewer for Windows, with visual similarity maps, optional semantic text search, and deep zoom.
+
+PhotoSpaceViewer is a desktop Python application. It processes users' photos
+locally with SigLIP 2 and keeps a project catalogue, previews, image features,
+and layouts separate from the original files. It supports CPU processing and
+optional NVIDIA CUDA acceleration. The interface and user manuals are available
+in English and German. Application code is MIT-licensed; dependencies and model
+weights retain their own licences.
+
+This is an early release. Windows with 64-bit Python 3.11 is the validated
+environment. Import performance with 100,000 real photos has not been validated.
+
+## Documentation
+
+- [English README and user manual](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/README.md): Features, screenshots, first project, navigation, image/text search, and known limits.
+- [German README and user manual](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/README.de.md): German equivalent of the main user guide.
+- [English installation guide](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/docs/INSTALLATION.en.md): Windows setup, equal CPU/GPU options, optional text search and HEIC, and package builds.
+- [English privacy and stored data](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/docs/PRIVACY.en.md): Original-file handling, image analysis, feature vectors, database fields, caches, network access, and deletion limits.
+- [Architecture and primary sources](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/docs/RESEARCH.md): German technical explanation of models, projection, rendering, and optional metadata influences.
+- [Implementation and validation status](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/docs/PLAN.md): German record of completed work, actual checks, and outstanding validation.
+- [Third-party licences](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/docs/THIRD_PARTY.md): Licensing evidence and boundaries for dependencies and models.
+- [Security reporting](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/SECURITY.md): Confidential vulnerability reporting and maintenance policy.
+
+## Source navigation
+
+- [Repository](https://github.com/TomNaiser/PhotoSpaceViewer): Canonical project source and issue tracker.
+- [Package configuration](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/pyproject.toml): Current version, dependencies, optional extras, and executable entry points.
+- [CLI](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/atlas/__main__.py): Launch, model setup, indexing, and text-search commands.
+- [Desktop interface](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/atlas/desktop.py): Qt application, background work, and user actions.
+- [Import pipeline](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/atlas/pipeline.py): Recursive scanning, change reconciliation, preview generation, and image-feature persistence.
+- [Project catalogue](https://raw.githubusercontent.com/TomNaiser/PhotoSpaceViewer/main/atlas/catalog.py): SQLite schema, source/project separation, and spatial queries.

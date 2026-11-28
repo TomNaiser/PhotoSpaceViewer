@@ -339,3 +339,31 @@ Import-Testdatei: 30 bestanden, ein Test übersprungen. Enthalten sind Abbruch,
 getrennte Quellen, Wiederaufnahme, Originalschutz und Positionsstabilität.
 Keine privaten Laufwerke oder UNC-Freigaben gescannt; kein vollständiger
 Laufwerksimport, keine neue GPU-/Windows-UI-Abnahme erforderlich oder behauptet.
+
+## Öffentliche Repository-Metadaten und Agenten-Index
+
+Die GitHub-About-Beschreibung benennt jetzt Windows, lokale KI-Bildorganisation,
+Ähnlichkeitskarten, optionale semantische Textsuche und Deep Zoom. 14 passende
+Topics sind veröffentlicht und per API zurückgelesen: photo-organizer,
+image-viewer, photo-management, image-search, semantic-search, image-similarity,
+local-ai, offline-first, siglip, umap, deep-zoom, windows, python und pyside6.
+
+`llms.txt` ergänzt einen kompakten englischen Projektüberblick mit 14 direkten
+Verweisen auf öffentliche Handbücher, Status, Lizenz-/Sicherheitsinformationen
+und Code-Einstiege. Beide READMEs verlinken den Index. Das Quellarchiv liefert
+ihn mit; die Paketprüfung verlangt seine Anwesenheit. Bestehende Fakten und
+Grenzen werden kurz benannt, Details bleiben in den jeweiligen Fachdateien.
+
+Der Index ist eine zusätzliche Lesehilfe nach dem
+[llms.txt-Vorschlag](https://llmstxt.org/), keine garantierte automatische
+Agentenregistrierung. Für Google gelten weiterhin die normalen Anforderungen
+an zugängliche, hilfreiche Inhalte; spezielle KI-Dateien sind dort keine
+Voraussetzung ([Google-Dokumentation](https://developers.google.com/search/docs/appearance/ai-features)).
+Es wurden weder eine Projektwebsite noch ein Release oder eine belegte
+Indexierungs-/Rankingverbesserung behauptet.
+
+Nachweis: Beschreibung und Topics am öffentlichen GitHub-Repository erfolgreich
+aktualisiert und auf exakte Übereinstimmung geprüft. Alle lokalen Dateilinks,
+51 Abschnittsverweise und alle 14 Ziele des Agenten-Index geprüft. Offline-Bau
+von Quellarchiv und Wheel samt Paketprüfung erfolgreich; Indexinhalt im
+Quellarchiv mit der Arbeitsdatei abgeglichen. Keine Anwendungslogik geändert.
